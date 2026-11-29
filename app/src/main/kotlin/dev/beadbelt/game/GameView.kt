@@ -15,7 +15,7 @@ import kotlin.math.min
 
 private const val BTN_BLOCK = -1     // нажатие поглощено (диалог, пауза), но действия нет
 private const val SPLASH_LEN = 3.1f     // сколько секунд длится заставка
-private const val VERSION_FALLBACK = "0.10.3"
+private const val VERSION_FALLBACK = "0.11.1"
 
 /**
  * Вид игры: цикл кадров, ввод и переходы между экранами.
@@ -138,6 +138,7 @@ class GameView(context: Context) : View(context) {
         val sa = simAds
         if (sa != null && sa.pending != null) simAdT += dt else simAdT = 0f
         if (ui.nudgeT > 0f) { ui.nudgeT -= dt; if (ui.nudgeT <= 0f) ui.nudgeAid = -1 }
+        if (ui.resetArmT > 0f) ui.resetArmT -= dt
         val g = game
         if (screen == Screen.PLAY && g != null && !paused && !infoOpen && sa?.pending == null) {
             g.update(dt)
@@ -269,7 +270,7 @@ class GameView(context: Context) : View(context) {
     // ---------- переходы ----------
 
     private fun go(next: Screen) {
-        screen = next; fade = 1f; ui.pressId = BTN_NONE; flingV = 0f; ui.hintCol = -1; infoOpen = false; autoStop()
+        screen = next; fade = 1f; ui.pressId = BTN_NONE; flingV = 0f; ui.hintCol = -1; infoOpen = false; autoStop(); ui.resetArmT = 0f
         if (next == Screen.MENU) ui.menuAt = ui.clock
         if (next == Screen.LEVELS) {
             val row = (progress.unlocked - 1) / Layout.LV_COLS
@@ -338,6 +339,7 @@ class GameView(context: Context) : View(context) {
                 }
                 if (Layout.inRect(Layout.SOUND_CHIPS[0], x, y)) return BTN_SOUND_ON
                 if (Layout.inRect(Layout.SOUND_CHIPS[1], x, y)) return BTN_SOUND_OFF
+                if (Layout.inRect(Layout.SET_RESET, x, y)) return BTN_RESET
                 return BTN_NONE
             }
             Screen.MENU -> return when {
@@ -473,6 +475,12 @@ class GameView(context: Context) : View(context) {
             BTN_HELP -> go(Screen.HELP)
             BTN_SETTINGS -> go(Screen.SETTINGS)
             BTN_INFO_OK -> infoOpen = false
+            BTN_RESET -> if (ui.resetArmT > 0f) {            // второе нажатие: стираем прогресс и возвращаемся в меню
+                progress.resetLevels()
+                game = null; ui.resetArmT = 0f
+                ui.menuMsg = tr("Уровни сброшены", "Levels reset")
+                go(Screen.MENU)
+            } else ui.resetArmT = 4f                        // первое нажатие: просим подтвердить
             BTN_SOUND_ON -> { progress.sound = true; sound.enabled = true }
             BTN_SOUND_OFF -> { progress.sound = false; sound.enabled = false }
             BTN_GIFT -> {

@@ -25,6 +25,7 @@ const val BTN_RESTORE = 23      // «Восстановить покупки»
 const val BTN_AD_CLOSE = 24     // закрыть тестовую заглушку рекламы
 const val BTN_AD_REVIVE = 25    // ещё шанс за видео
 const val BTN_AD_DOUBLE = 26    // удвоить награду за видео
+const val BTN_RESET = 27        // «Сбросить прогресс» в настройках (с подтверждением вторым нажатием)
 const val BTN_THEME = 30        // BTN_THEME + 0 тёмная, 1 светлая
 const val BTN_SOUND_ON = 40
 const val BTN_SOUND_OFF = 41
@@ -50,6 +51,7 @@ object Layout {
     val SET_CARD = floatArrayOf(20f, 86f, 340f, 420f)
     val LANG_CHIPS = Array(3) { floatArrayOf(36f + it * 99f, 146f, 126f + it * 99f, 190f) }
     val THEME_CHIPS = Array(2) { floatArrayOf(36f + it * 148f, 254f, 176f + it * 148f, 298f) }
+    val SET_RESET = floatArrayOf(60f, 452f, 300f, 500f)
     val SOUND_CHIPS = Array(2) { floatArrayOf(36f + it * 148f, 362f, 176f + it * 148f, 406f) }
 
     // окно «что это за подсказка»
@@ -133,6 +135,8 @@ class Ui {
     /** Помощник, который на несколько секунд подсвечивается кольцом (-1 — нет): мягкая подсказка без текста. */
     var nudgeAid = -1
     var nudgeT = 0f
+    /** Сколько секунд ещё действует подтверждение сброса прогресса (после первого нажатия на красную кнопку). */
+    var resetArmT = 0f
     /** Помощник, которым можно пользоваться бесплатно на учебном уровне (-1 — нет), и помощник, на который указывает урок. */
     var freeAid = -1
     var focusAid = -1

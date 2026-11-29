@@ -35,7 +35,7 @@ class Level(val id: Int, val columns: List<List<TrayDef>>, val boxes: List<Int>,
  * (`Levels.spec`) растёт до максимума к 200-му: больше цветов и коробок, больше связей и новые усложнения
  * (двухцветные лотки, цепи, скрытые коробки). Ленты подбирает `tools/Tune.kt` (tools/README.md).
  */
-const val LEVEL_COUNT = 200
+const val LEVEL_COUNT = 500
 const val BOX = 3          // шариков в коробке
 const val SLOTS = 4        // активных коробок
 const val COLOR_COUNT = 8
@@ -101,7 +101,7 @@ class Spec(
 
 object Levels {
     /**
-     * Кривая сложности на 200 уровней. Новые механики вводятся уроками (`Lessons`), дальше растёт только сложность,
+     * Кривая сложности на 500 уровней (индекс сложности до 540; до 200-го она прежняя до последнего шарика, дальше растёт ступеньками). Новые механики вводятся уроками (`Lessons`), дальше растёт только сложность,
      * по одной ступеньке за раз (`LevelsTest.difficultyCurveIsGentleAndMonotonic`):
      *  цветов 3 (до 9-го), 4 (до 24-го), 5 (до 69-го), 6, 7 (с 120-го), 8 (с 165-го);
      *  коробок на цвет 2 (до 12-го), 3 (до 94-го), 4, 5 (с 150-го);
@@ -128,9 +128,9 @@ object Levels {
     /** Кривая по индексу сложности `id` (в этой функции он зовётся id, как раньше). */
     private fun specD(id: Int): Spec {
         val colors = when { id < 10 -> 3; id < 25 -> 4; id < 70 -> 5; id < 120 -> 6; id < 165 -> 7; else -> COLOR_COUNT }
-        val perColor = when { id < 13 -> 2; id < 95 -> 3; id < 150 -> 4; else -> 5 }
+        val perColor = when { id < 13 -> 2; id < 95 -> 3; id < 150 -> 4; id < 260 -> 5; else -> 6 }
         val linksAt = Lessons.all[LS_LINKS].level
-        val pairs = when { id < linksAt -> 0; id < 85 -> 1; id < 140 -> 2; id < 185 -> 3; else -> 4 }
+        val pairs = when { id < linksAt -> 0; id < 85 -> 1; id < 140 -> 2; id < 185 -> 3; id < 330 -> 4; id < 440 -> 5; else -> 6 }
         val liftAt = Lessons.all[LS_LIFT].level
         val lift = id >= liftAt && (if (id < 120) (id - liftAt) % 3 == 0 else id % 2 == 0)
         val sizeHi = when { id <= 15 -> 4; id <= 100 -> 5; else -> 6 }
@@ -138,15 +138,18 @@ object Levels {
         val share = when {
             id < hiddenAt -> 0.0
             id <= 50 -> 0.12 + 0.38 * (id - hiddenAt) / (500.0 - hiddenAt)
-            else -> { val at50 = 0.12 + 0.38 * (50 - hiddenAt) / (500.0 - hiddenAt); at50 + (0.45 - at50) * minOf(id - 50, 150) / 150.0 }
+            else -> {
+                val at50 = 0.12 + 0.38 * (50 - hiddenAt) / (500.0 - hiddenAt)
+                at50 + (0.45 - at50) * minOf(id - 50, 150) / 150.0 + 0.03 * minOf(5, maxOf(0, id - 200) / 68)     // после 200-го ещё до 60%
+            }
         }
         val mixedAt = Lessons.all[LS_MIXED].level
         val chainAt = Lessons.all[LS_CHAIN].level
         val mysteryAt = Lessons.all[LS_MYSTERY].level
-        val swaps = if (id < mixedAt) 0 else minOf(5, 1 + (id - mixedAt) / 30)
-        val chains = if (id < chainAt) 0 else minOf(4, 1 + (id - chainAt) / 40)
-        val maxLock = if (id < chainAt) 0 else minOf(6, 2 + (id - chainAt) / 30)
-        val mystery = if (id < mysteryAt) 0.0 else minOf(0.6, 0.25 + 0.35 * (id - mysteryAt) / 100.0)
+        val swaps = if (id < mixedAt) 0 else if (id <= 200) minOf(5, 1 + (id - mixedAt) / 30) else minOf(8, 5 + (id - 200) / 60)
+        val chains = if (id < chainAt) 0 else if (id <= 200) minOf(4, 1 + (id - chainAt) / 40) else minOf(6, 4 + (id - 200) / 100)
+        val maxLock = if (id < chainAt) 0 else if (id <= 200) minOf(6, 2 + (id - chainAt) / 30) else minOf(9, 6 + (id - 200) / 70)
+        val mystery = if (id < mysteryAt) 0.0 else if (id <= 200) minOf(0.6, 0.25 + 0.35 * (id - mysteryAt) / 100.0) else minOf(0.8, 0.6 + 0.05 * ((id - 200) / 85))
         return Spec(colors, perColor, if (id <= 5) 3 else 4, pairs, id < linksAt + 20, id in linksAt until linksAt + 6, lift, sizeHi, share, id == hiddenAt,
             swaps, chains, maxLock, mystery)
     }
@@ -466,6 +469,181 @@ object Levels {
         238 to 18,
         239 to 8,
         240 to 8,
+        242 to 3,
+        248 to 2,
+        252 to 1,
+        253 to 1,
+        256 to 1,
+        267 to 1,
+        272 to 1,
+        273 to 1,
+        279 to 1,
+        283 to 3,
+        287 to 2,
+        301 to 1,
+        302 to 1,
+        305 to 1,
+        306 to 2,
+        308 to 1,
+        309 to 1,
+        310 to 3,
+        311 to 2,
+        312 to 1,
+        314 to 2,
+        316 to 1,
+        318 to 1,
+        319 to 1,
+        321 to 3,
+        322 to 1,
+        326 to 2,
+        328 to 1,
+        329 to 1,
+        330 to 1,
+        331 to 3,
+        332 to 1,
+        333 to 1,
+        335 to 2,
+        338 to 1,
+        339 to 1,
+        340 to 5,
+        341 to 2,
+        350 to 1,
+        358 to 1,
+        359 to 1,
+        364 to 2,
+        365 to 1,
+        370 to 3,
+        371 to 1,
+        372 to 4,
+        375 to 1,
+        378 to 2,
+        381 to 1,
+        383 to 1,
+        384 to 1,
+        386 to 1,
+        387 to 1,
+        389 to 2,
+        391 to 1,
+        393 to 1,
+        394 to 3,
+        398 to 4,
+        401 to 2,
+        402 to 4,
+        403 to 2,
+        404 to 2,
+        405 to 2,
+        407 to 2,
+        408 to 2,
+        410 to 7,
+        411 to 3,
+        412 to 2,
+        413 to 3,
+        415 to 5,
+        417 to 6,
+        418 to 1,
+        419 to 3,
+        420 to 1,
+        422 to 7,
+        423 to 2,
+        424 to 12,
+        425 to 1,
+        427 to 1,
+        428 to 1,
+        429 to 4,
+        430 to 16,
+        431 to 3,
+        433 to 1,
+        434 to 2,
+        435 to 1,
+        437 to 5,
+        438 to 2,
+        439 to 7,
+        441 to 6,
+        442 to 2,
+        444 to 3,
+        445 to 4,
+        446 to 1,
+        448 to 4,
+        449 to 14,
+        450 to 1,
+        453 to 4,
+        454 to 2,
+        455 to 2,
+        456 to 3,
+        457 to 2,
+        459 to 2,
+        460 to 4,
+        461 to 2,
+        462 to 1,
+        463 to 2,
+        464 to 10,
+        465 to 1,
+        466 to 1,
+        467 to 2,
+        468 to 4,
+        469 to 2,
+        470 to 10,
+        471 to 1,
+        472 to 2,
+        473 to 4,
+        474 to 6,
+        475 to 5,
+        476 to 8,
+        477 to 1,
+        478 to 5,
+        479 to 2,
+        480 to 1,
+        481 to 8,
+        484 to 1,
+        485 to 1,
+        486 to 1,
+        487 to 2,
+        489 to 1,
+        490 to 3,
+        492 to 1,
+        493 to 3,
+        494 to 7,
+        496 to 3,
+        497 to 3,
+        498 to 2,
+        499 to 2,
+        500 to 4,
+        501 to 1,
+        502 to 2,
+        503 to 9,
+        504 to 12,
+        505 to 4,
+        506 to 6,
+        507 to 1,
+        508 to 5,
+        509 to 8,
+        510 to 4,
+        511 to 7,
+        512 to 1,
+        513 to 2,
+        514 to 7,
+        515 to 3,
+        516 to 9,
+        521 to 6,
+        522 to 5,
+        523 to 1,
+        524 to 10,
+        525 to 3,
+        526 to 2,
+        527 to 9,
+        528 to 3,
+        529 to 6,
+        530 to 2,
+        531 to 6,
+        532 to 8,
+        533 to 7,
+        534 to 1,
+        535 to 2,
+        536 to 10,
+        537 to 4,
+        538 to 4,
+        539 to 10,
+        540 to 5,
         // ATTEMPT-END
     )
 
@@ -501,6 +679,36 @@ object Levels {
         28, 15, 19, 20, 15, 24, 20, 18, 14, 30,
         21, 24, 25, 22, 21, 17, 28, 16, 20, 26,
         17, 26, 16, 24, 16, 30, 28, 26, 20, 15,
+        18, 14, 16, 15, 15, 23, 17, 24, 26, 22,
+        20, 16, 16, 15, 14, 14, 21, 16, 29, 23,
+        19, 30, 23, 15, 21, 18, 21, 30, 16, 20,
+        25, 29, 16, 29, 26, 23, 19, 23, 18, 20,
+        23, 20, 25, 17, 21, 26, 27, 16, 24, 19,
+        18, 24, 25, 18, 22, 29, 22, 20, 15, 18,
+        20, 26, 23, 14, 15, 30, 25, 14, 17, 24,
+        20, 29, 21, 17, 27, 25, 23, 18, 21, 24,
+        29, 22, 23, 21, 17, 20, 27, 18, 30, 29,
+        29, 18, 27, 30, 28, 27, 24, 19, 28, 17,
+        15, 25, 15, 20, 18, 23, 21, 30, 21, 16,
+        17, 23, 27, 14, 16, 27, 30, 21, 15, 18,
+        22, 19, 23, 30, 20, 17, 22, 28, 21, 29,
+        25, 22, 20, 16, 23, 25, 22, 22, 23, 24,
+        22, 25, 22, 21, 25, 25, 19, 21, 26, 20,
+        26, 24, 16, 29, 29, 16, 22, 21, 21, 16,
+        24, 16, 29, 29, 27, 30, 28, 27, 26, 24,
+        23, 20, 17, 15, 17, 30, 16, 23, 24, 18,
+        23, 23, 28, 29, 30, 19, 19, 20, 21, 24,
+        30, 15, 19, 21, 27, 14, 27, 25, 19, 29,
+        16, 25, 29, 29, 25, 19, 25, 21, 22, 23,
+        29, 21, 21, 29, 19, 30, 25, 23, 20, 30,
+        24, 23, 30, 20, 30, 19, 15, 15, 24, 15,
+        20, 26, 18, 14, 21, 23, 22, 25, 29, 30,
+        18, 24, 21, 27, 15, 29, 21, 14, 25, 20,
+        22, 20, 14, 27, 24, 30, 24, 25, 23, 26,
+        14, 25, 27, 22, 23, 16, 21, 22, 23, 25,
+        25, 21, 17, 22, 26, 22, 17, 25, 21, 15,
+        27, 17, 21, 22, 30, 30, 27, 24, 26, 20,
+        20, 30, 22, 28, 16, 22, 30, 30, 30, 19,
         // BELTS-END
     )
 

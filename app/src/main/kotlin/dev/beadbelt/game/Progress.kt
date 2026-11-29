@@ -60,7 +60,7 @@ class Progress(context: Context) {
     fun starsOf(level: Int) = if (level in 1..LEVEL_COUNT) stars[level] else 0
     val totalStars: Int get() { var t = 0; for (i in 1..LEVEL_COUNT) t += stars[i]; return t }
 
-    fun rewardFor(level: Int, stars: Int = 1) = 20 + level / 10 * 5 + (stars - 1) * 5
+    fun rewardFor(level: Int, stars: Int = 1) = 20 + minOf(level / 10, 20) * 5 + (stars - 1) * 5      // растёт до 200-го уровня, дальше плато
 
     /** Победа на уровне `level`: монеты, звёзды и открытие следующего. Возвращает награду. */
     fun win(level: Int, usage: Int): Int {
@@ -161,6 +161,16 @@ class Progress(context: Context) {
         coins += c
         save()
         return c
+    }
+
+    /**
+     * Сбросить только уровни: открытый уровень возвращается на первый, звёзды стираются.
+     * Монеты, запас помощников, пройденные уроки, подарок, настройки и покупки остаются как были.
+     */
+    fun resetLevels() {
+        unlocked = 1
+        java.util.Arrays.fill(stars, 0)
+        save()
     }
 
     private fun save() {

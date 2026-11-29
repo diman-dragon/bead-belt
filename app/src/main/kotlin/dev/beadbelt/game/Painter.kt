@@ -138,10 +138,10 @@ class Painter(val a: Assets, val sw: Float, val sh: Float, am: AssetManager? = n
 
     // ---------- кнопки ----------
 
-    /** kind: 0 — главная (зелёная), 1 — вторичная (синяя). press: 0..1 — «вдавленность». */
+    /** kind: 0 — главная (зелёная), 1 — вторичная (синяя), 2 — опасная (красная). press: 0..1 — «вдавленность». */
     fun button(cv: Canvas, l: Float, t: Float, r: Float, b: Float, label: String, kind: Int, press: Float) {
-        val face = if (kind == 0) 0xFF34D96A.toInt() else Theme.btn2Face
-        val lip = if (kind == 0) 0xFF15853A.toInt() else Theme.btn2Lip
+        val face = when (kind) { 0 -> 0xFF34D96A.toInt(); 2 -> 0xFFE5484D.toInt(); else -> Theme.btn2Face }
+        val lip = when (kind) { 0 -> 0xFF15853A.toInt(); 2 -> 0xFF9B1C25.toInt(); else -> Theme.btn2Lip }
         val dy = 4f * press
         val rad = (b - t) * 0.32f
         p.style = Paint.Style.FILL; p.shader = null

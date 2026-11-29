@@ -355,6 +355,8 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         g.text(cv, tr("Звук", "Sound"), 36f, 346f, 16f, lab, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
         g.chip(cv, Layout.SOUND_CHIPS[0], tr("Вкл", "On"), progress.sound, ui.pr(BTN_SOUND_ON))
         g.chip(cv, Layout.SOUND_CHIPS[1], tr("Выкл", "Off"), !progress.sound, ui.pr(BTN_SOUND_OFF))
+        val rs = Layout.SET_RESET
+        g.button(cv, rs[0], rs[1], rs[2], rs[3], if (ui.resetArmT > 0f) tr("Точно сбросить? Нажми ещё раз", "Really reset? Tap again") else tr("Сбросить уровни", "Reset levels"), 2, ui.pr(BTN_RESET))
         g.text(cv, "Bead Belt  v$version", 180f, 566f, 14f, Theme.textDim, Theme.fontMedium, shadow = false)
         brand(cv, 598f)
     }

@@ -162,12 +162,12 @@ class LevelsTest {
     }
 
     /**
-     * Кривая сложности растёт до 200-го уровня: ничего не уменьшается, ступеньки по одному параметру за раз,
+     * Кривая сложности растёт до 500-го уровня: ничего не уменьшается, ступеньки по одному параметру за раз,
      * лифт, связи и новые усложнения только после своих уроков.
      */
     @Test
     fun difficultyCurveIsGentleAndMonotonic() {
-        assertEquals(200, LEVEL_COUNT)
+        assertEquals(500, LEVEL_COUNT)
         var prev = Levels.spec(1)
         for (id in 2..LEVEL_COUNT) {
             val s = Levels.spec(id)
@@ -183,8 +183,8 @@ class LevelsTest {
             prev = s
         }
         assertEquals(COLOR_COUNT, Levels.spec(LEVEL_COUNT).colors)
-        assertEquals(5, Levels.spec(LEVEL_COUNT).perColor)
-        assertEquals(4, Levels.spec(LEVEL_COUNT).pairs)
+        assertEquals(6, Levels.spec(LEVEL_COUNT).perColor)
+        assertEquals(6, Levels.spec(LEVEL_COUNT).pairs)
         assertTrue("к 200-му все усложнения в деле", Levels.spec(LEVEL_COUNT).let { it.swaps >= 4 && it.chains >= 3 && it.mysteryShare >= 0.5 })
         assertTrue("к десятому (сжатому) уровню ещё далеко до максимума", Levels.spec(10).colors <= 5 && Levels.spec(10).perColor <= 3 && Levels.spec(10).pairs <= 1)
         assertTrue(all.filter { it.id < Lessons.all[LS_LIFT].at }.all { it.elevator < 0 })
@@ -203,6 +203,19 @@ class LevelsTest {
             sb.append('#').append(l.boxes.joinToString()).append('#').append(l.elevator).append('#').append(l.belt).append('\n')
         }
         assertEquals(95375360, sb.toString().hashCode())
+    }
+
+    /** Уровни 1–200 остались такими же, как в версии 0.10.3 (раскладки, цепи, двухцветные лотки, скрытые коробки и ленты). */
+    @Test
+    fun firstTwoHundredLevelsAreUnchanged() {
+        val sb = StringBuilder()
+        for (id in 1..200) {
+            val l = Levels.make(id)
+            sb.append(id).append(' ')
+            sb.append(l.columns.joinToString("|") { c -> c.joinToString(",") { "${it.c}.${it.n}.${it.arrow}.${it.pid}.${it.hidden}.${it.lock}.${it.c2}.${it.n2}" } })
+            sb.append('#').append(l.boxes.joinToString()).append('#').append(l.elevator).append('#').append(l.belt).append('#').append(l.mystery.sorted().joinToString()).append('\n')
+        }
+        assertEquals(716218376, sb.toString().hashCode())
     }
 
     @Test
