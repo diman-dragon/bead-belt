@@ -15,7 +15,7 @@ import kotlin.math.min
 
 private const val BTN_BLOCK = -1     // нажатие поглощено (диалог, пауза), но действия нет
 private const val SPLASH_LEN = 3.1f     // сколько секунд длится заставка
-private const val VERSION_FALLBACK = "0.12.0"
+private const val VERSION_FALLBACK = "0.12.1"
 
 /**
  * Вид игры: цикл кадров, ввод и переходы между экранами.

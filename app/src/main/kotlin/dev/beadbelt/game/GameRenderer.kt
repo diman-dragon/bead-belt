@@ -82,9 +82,8 @@ class GameRenderer(private val g: Painter, private val a: Assets, private val pr
         val pr = min(14f, game.sp * 0.5f - 1f)         // на очень длинных лентах гнёзда уменьшаются, чтобы не слипаться
         val mr = min(10.6f, pr - 3.4f)
         for (j in 0 until game.n) {
-            Geo.point(game.phase + j * game.sp, pt)
+            Geo.point(game.phase + j * game.sp, pt); px[j] = pt[0]; py[j] = pt[1]
             g.pocket(cv, pt[0], pt[1], pr)
-            Geo.point(game.phase + j * game.sp + game.off[j], pt); px[j] = pt[0]; py[j] = pt[1]       // шарик рисуется со смещением уплотнения
         }
         for (j in 0 until game.n) {
             val c = game.slots[j]; if (c < 0) continue
