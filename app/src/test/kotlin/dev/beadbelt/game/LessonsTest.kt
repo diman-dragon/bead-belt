@@ -24,7 +24,7 @@ class LessonsTest {
 
     @Test
     fun lessonTableIsOrderedAndFitsIntoTheGame() {
-        assertEquals(11, Lessons.all.size)
+        assertEquals(10, Lessons.all.size)
         Lessons.all.forEachIndexed { i, l -> assertEquals("номер урока $i", i, l.id) }
         assertTrue("уровни уроков растут", Lessons.all.zipWithNext().all { (a, b) -> a.at < b.at })
         assertTrue("все уроки в пределах игры", Lessons.all.all { it.at in 1..LEVEL_COUNT })
@@ -61,8 +61,6 @@ class LessonsTest {
             if (id < hid) assertTrue("уровень $id: скрытый цвет раньше урока", !hasHidden)
             if (id == hid) assertTrue("на уровне урока должен быть скрытый цвет", hasHidden)
             val flat = l.columns.flatten()
-            if (id < Lessons.all[LS_MIXED].at) assertTrue("уровень $id: двухцветный лоток раньше урока", flat.none { it.mixed })
-            if (id == Lessons.all[LS_MIXED].at) assertTrue("на уроке есть двухцветный лоток впереди", l.columns.any { it[0].mixed })
             if (id < Lessons.all[LS_CHAIN].at) assertTrue("уровень $id: цепь раньше урока", flat.none { it.lock > 0 })
             if (id == Lessons.all[LS_CHAIN].at) assertTrue("на уроке есть цепь впереди", l.columns.any { it[0].lock > 0 })
             if (id < Lessons.all[LS_MYSTERY].at) assertTrue("уровень $id: скрытая коробка раньше урока", l.mystery.isEmpty())
@@ -71,7 +69,7 @@ class LessonsTest {
         // сначала помощники, потом новые правила поля
         val aidsEnd = Lessons.all.filter { it.aid >= 0 }.maxOf { it.at }
         assertTrue(aidsEnd < hid && hid < links && links < lift)
-        assertTrue(lift < Lessons.all[LS_MIXED].at && Lessons.all[LS_MIXED].at < Lessons.all[LS_CHAIN].at && Lessons.all[LS_CHAIN].at < Lessons.all[LS_MYSTERY].at)
+        assertTrue(lift < Lessons.all[LS_CHAIN].at && Lessons.all[LS_CHAIN].at < Lessons.all[LS_MYSTERY].at)
     }
 
     @Test
@@ -79,7 +77,7 @@ class LessonsTest {
         for (l in Lessons.all) {
             assertEquals("уровень ${l.at}", minOf(30, Levels.beltOf(l.at) + Lessons.BELT_BONUS), Levels.make(l.at).belt)
         }
-        assertEquals(Levels.beltOf(9), Levels.make(9).belt)       // 9-й — без урока
+        assertEquals(Levels.beltOf(10), Levels.make(10).belt)       // 10-й — без урока
     }
 
     /** Учебные уровни проходимы при подсказках: не реже 28 из 30. */

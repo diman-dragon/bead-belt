@@ -15,7 +15,7 @@ import kotlin.math.min
 
 private const val BTN_BLOCK = -1     // нажатие поглощено (диалог, пауза), но действия нет
 private const val SPLASH_LEN = 3.1f     // сколько секунд длится заставка
-private const val VERSION_FALLBACK = "0.11.1"
+private const val VERSION_FALLBACK = "0.12.0"
 
 /**
  * Вид игры: цикл кадров, ввод и переходы между экранами.
@@ -188,7 +188,7 @@ class GameView(context: Context) : View(context) {
     private fun lessonTap(launched: Int) {
         val ls = lesson ?: return
         if (lessonOk) return
-        if (ls.id == LS_BASICS || ls.id == LS_MIXED || ls.id == LS_MYSTERY || (ls.id == LS_LINKS && launched >= 2)) lessonPassed()
+        if (ls.id == LS_BASICS || ls.id == LS_MYSTERY || (ls.id == LS_LINKS && launched >= 2)) lessonPassed()
     }
 
     /** Пока урок не усвоен, указывает пальцем, что нажать (для помощников подсвечена сама кнопка). */
@@ -204,7 +204,7 @@ class GameView(context: Context) : View(context) {
                 if (a.kind == Advice.TAP) point(a.col)
                 idle = 0f
             }
-            LS_MIXED, LS_CHAIN, LS_MYSTERY -> if (!lessonOk && idle > 1.5f) {
+            LS_CHAIN, LS_MYSTERY -> if (!lessonOk && idle > 1.5f) {
                 val a = Hints.advise(g, 5_000)
                 if (a.kind == Advice.TAP) point(a.col)
                 idle = 0f

@@ -124,6 +124,11 @@ class HopperPhysics(private val bodies: ArrayList<Body>) {
         }
     }
 
+    /** Встряска кучи у ворот: нижние шарики подпрыгивают и разлетаются в стороны (против устойчивой кучки, из которой никто не попадает в ворота). */
+    fun shakeGate(rnd: java.util.Random) {
+        for (b in bodies) if (b.y > 285f) { b.vy -= 120f + rnd.nextFloat() * 80f; b.vx += (rnd.nextFloat() - 0.5f) * 160f }
+    }
+
     /** Шарик, лежащий на воротах воронки, выпускается на свободную ячейку конвейера. Возвращает шарик или null. */
     fun takeGate(): Body? {
         var best = -1

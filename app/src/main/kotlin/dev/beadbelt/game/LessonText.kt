@@ -14,7 +14,6 @@ object LessonText {
         LS_SHUFFLE -> tr("Перемешать", "Shuffle")
         LS_HIDDEN -> tr("Скрытый цвет", "Hidden color")
         LS_LINKS -> tr("Связанные лотки", "Linked trays")
-        LS_MIXED -> tr("Два цвета в лотке", "Two-color trays")
         LS_CHAIN -> tr("Лоток в цепи", "Chained trays")
         LS_MYSTERY -> tr("Скрытые коробки", "Mystery boxes")
         else -> tr("Коробка с замком", "Padlocked box")
@@ -42,9 +41,6 @@ object LessonText {
         LS_LINKS -> tr(
             "Лотки в золотой рамке связаны. Нажми на ведущий лоток (от него идёт стрелка), и ведомый высыплется вместе с ним. Нажмёшь на ведомый, высыплется только он: назад связь не работает.",
             "Trays in a golden frame are linked. Tap the leading tray (the arrow starts there) and the follower pours out with it. Tap the follower and only it pours: the link never works backwards.")
-        LS_MIXED -> tr(
-            "Бывают лотки из двух цветов: часть шариков одного цвета, часть другого. Все они ссыпаются на ленту вместе, а число шариков каждого цвета в уровне не меняется. Смотри на шарики в лотке.",
-            "Some trays hold two colors: a few beads of one and a few of another. They all pour onto the belt together, and the total of each color in the level stays the same. Look at the beads in the tray.")
         LS_CHAIN -> tr(
             "Лоток в цепи не высыпается. На значке написано, сколько коробок надо собрать, чтобы цепь спала. Пока она держит, нажимай на другие лотки: цепь только дрожит.",
             "A chained tray will not pour. The badge shows how many boxes you must fill to break the chain. Until then tap other trays: the chain just rattles.")

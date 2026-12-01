@@ -45,10 +45,10 @@ class PlannerTest {
             val g = Game(Levels.make(30), seed) { _, _ -> }
             repeat(30) { g.update(dt) }
             g.tapColumn(0)
-            repeat(180) { g.update(dt) }
-            sigs.add(g.slots.joinToString(""))
+            repeat(40) { g.update(dt) }
+            sigs.add(g.hopper.joinToString { "%.0f".format(it.x) })      // лента уплотняется, поэтому смотрим на воронку: там шарики лежат по-разному
         }
-        assertTrue("порядок шариков на ленте должен зависеть от физики", sigs.size > 1)
+        assertTrue("раскладка шариков в воронке должна зависеть от физики", sigs.size > 1)
     }
 
     @Test

@@ -8,10 +8,8 @@ fun audit(l: Level): List<String> {
     val s = Levels.spec(l.id)
     val tray = IntArray(COLOR_COUNT); val box = IntArray(COLOR_COUNT)
     l.columns.flatten().forEach { t ->
-        if (t.n !in 3..6) e.add("лоток ${t.n}")
-        for (k in 0 until t.n) tray[t.ballColor(k)]++
-        if (t.n2 > 0 && (t.c2 < 0 || t.c2 == t.c || t.n2 >= t.n - 1)) e.add("плохой двухцветный лоток")
-        if (t.n2 == 0 && t.c2 >= 0) e.add("c2 без n2")
+        if (t.n !in 3..s.sizeHi) e.add("лоток ${t.n}")
+        tray[t.c] += t.n
     }
     l.boxes.forEach { box[it]++ }
     for (c in 0 until COLOR_COUNT) if (tray[c] != box[c] * BOX) e.add("баланс цвета $c")
@@ -51,14 +49,12 @@ fun audit(l: Level): List<String> {
     }
     // новые усложнения
     val flat = l.columns.flatten()
-    if (flat.count { it.mixed } != 2 * s.swaps) e.add("двухцветных ${flat.count { it.mixed }}, надо ${2 * s.swaps}")
     val chained = flat.filter { it.lock > 0 }
     if (chained.size != s.chains) e.add("цепей ${chained.size}, надо ${s.chains}")
     if (chained.any { it.lock > s.maxLock }) e.add("цепь тяжелее ${s.maxLock}")
     if (s.mysteryShare > 0.0 && (l.mystery.size < 2 || l.mystery.any { it < SLOTS || it >= l.boxes.size })) e.add("скрытые коробки")
     if (s.mysteryShare == 0.0 && l.mystery.isNotEmpty()) e.add("скрытые коробки до урока")
-    if (l.id == Lessons.all[LS_MIXED].level && l.columns.none { it[0].mixed }) e.add("учебный двухцветный лоток не впереди")
-    if (l.id == Lessons.all[LS_CHAIN].level && l.columns.none { it[0].lock == 1 }) e.add("учебная цепь не впереди")
+    if (Levels.diff(l.id) == Lessons.all[LS_CHAIN].level && l.columns.none { it[0].lock == 1 }) e.add("учебная цепь не впереди")
     if (l.columns.all { it[0].lock > 0 }) e.add("все головы в цепях")
     return e
 }
@@ -91,11 +87,11 @@ fun pass(id: Int, attempt: Int, belt: Int): Boolean {
 }
 
 /** Нижняя граница ленты: у первых 50 уровней плавно падала с 15; дальше не ниже минимума модели + запас. */
-fun floorBelt(id: Int, mc: Int) = maxOf(if (id <= 50) 15 - id / 17 else 12, mc)
+fun floorBelt(id: Int, mc: Int) = maxOf(if (Levels.diff(id) <= 50) 15 - Levels.diff(id) / 17 else 12, mc)
 
 /**
  * Аргументы: от, до, файл результата, [предел узлов модели].
- * Строка результата: «уровень попытка лента минимум» или «уровень FAIL».
+ * Строка результата: «индекс_сложности попытка лента минимум» или «индекс_сложности FAIL» (таблицы в Levels.kt ведутся по индексу).
  */
 fun main(args: Array<String>) {
     val from = args[0].toInt(); val to = args[1].toInt(); val out = File(args[2])
@@ -116,10 +112,10 @@ fun main(args: Array<String>) {
             }
             if (found < 0) continue
             val fin = minOf(30, found + 1)           // итог — вторая из двух подряд проходящих лент
-            out.appendText("$id $attempt $fin $mc\n")
+            out.appendText("${Levels.diff(id)} $attempt $fin $mc\n")
             System.err.println("уровень $id: попытка $attempt лента $fin (минимум модели $mc) за ${(System.currentTimeMillis() - t0) / 1000}с")
             done = true; break
         }
-        if (!done) { out.appendText("$id FAIL\n"); System.err.println("уровень $id: FAIL") }
+        if (!done) { out.appendText("${Levels.diff(id)} FAIL\n"); System.err.println("уровень $id: FAIL") }
     }
 }

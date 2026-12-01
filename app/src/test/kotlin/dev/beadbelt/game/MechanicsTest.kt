@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Новые усложнения: двухцветные лотки, цепи и скрытые коробки. */
+/** Усложнения: цепи, скрытые коробки и уплотнение ленты. */
 class MechanicsTest {
     private val dt = 1f / 60f
     private fun run(g: Game, sec: Float) { var t = 0f; while (t < sec) { g.update(dt); t += dt } }
@@ -33,14 +33,6 @@ class MechanicsTest {
     }
 
     @Test
-    fun mixedTrayPoursBothColorsInOrder() {
-        val cols = listOf(listOf(TrayDef(0, 5, c2 = 1, n2 = 2)), listOf(TrayDef(2, 3)))
-        val g = Game(Level(1, cols, listOf(0, 1, 2, 3), 20)) { _, _ -> }
-        assertTrue(g.tapColumn(0))
-        assertEquals(listOf(0, 0, 0, 1, 1), g.spawnQ.map { it.c })
-    }
-
-    @Test
     fun mysteryBoxesAreHiddenOnlyWhileTheyWait() {
         val g = Game(Level(1, listOf(listOf(TrayDef(0, 3))), List(8) { it % 4 }, 20, -1, setOf(4, 5))) { _, _ -> }
         assertTrue(g.queues[0][0].hidden && g.queues[1][0].hidden)
@@ -55,6 +47,23 @@ class MechanicsTest {
         run(g, 6f)
         assertEquals(State.LOST, g.state)
         assertTrue("шанс не поможет", !g.canRevive())
+    }
+
+    /** Промежутки между шариками на ленте схлопываются: шарики собираются в один плотный ряд, а их число и цвета не меняются. */
+    @Test
+    fun beltBallsCloseTheGaps() {
+        val g = Game(Level(1, listOf(listOf(TrayDef(0, 3))), listOf(1, 2, 3, 4), 16)) { _, _ -> }   // лоток не нажат: новых шариков нет
+        g.slots[2] = 5; g.slots[5] = 6; g.slots[9] = 7; g.slots[12] = 5          // цвета 5, 6, 7 — ни в одной коробке (1..4): никто не уедет
+        val before = g.slots.filter { it >= 0 }.sorted()
+        run(g, 0.7f)
+        assertEquals("число и цвета не изменились", before, g.slots.filter { it >= 0 }.sorted())
+        run(g, 3f)
+        val n = g.slots.size
+        val filled = BooleanArray(n) { g.slots[it] >= 0 }
+        var edges = 0
+        for (j in 0 until n) if (filled[j] != filled[(j + 1) % n]) edges++
+        assertEquals("все шарики стоят одним плотным рядом", 2, edges)
+        assertTrue("шарики доехали до своих гнёзд", g.off.all { it < 1e-3f })
     }
 
     @Test

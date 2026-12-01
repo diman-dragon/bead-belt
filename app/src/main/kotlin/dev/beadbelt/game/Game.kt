@@ -6,14 +6,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Лоток. `hidden` — цвет показывается, только когда лоток выйдет вперёд колонки. d — отображаемая глубина.
- * `lock` — цепь: лоток не высыпается, пока собрано меньше `lock` коробок. `n2` последних шариков имеют цвет `c2` (двухцветный лоток).
+ * Лоток: все шарики одного цвета. `hidden` — цвет показывается, только когда лоток выйдет вперёд колонки. d — отображаемая глубина.
+ * `lock` — цепь: лоток не высыпается, пока собрано меньше `lock` коробок.
  */
-class Tray(val c: Int, n0: Int, val arrow: Int = 0, val pid: Int = 0, val hidden: Boolean = false,
-           val lock: Int = 0, val c2: Int = -1, val n2: Int = 0) {
+class Tray(val c: Int, n0: Int, val arrow: Int = 0, val pid: Int = 0, val hidden: Boolean = false, val lock: Int = 0) {
     var n = n0; var d = 0f
-    fun ballColor(k: Int) = if (k >= n - n2) c2 else c
-    val mixed: Boolean get() = n2 > 0
 }
 /**
  * Коробка. n — шарики внутри, res — летят прямо сейчас, slot — место (0..3).
@@ -34,6 +31,9 @@ class Popup(val text: String, val x: Float, val y: Float, val c: Int) { var t = 
 enum class State { PLAY, WON, LOST }
 
 /** Правила и симуляция без зависимостей от Android. */
+/** Сколько секунд шарик катится в соседнее гнездо при уплотнении ленты. */
+const val SLIDE_T = 0.16f
+
 class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent: (Int, Int) -> Unit) {
     companion object {
         const val SPEED = 290f      // скорость ленты, логических единиц/с (исходно было 110)
@@ -47,7 +47,7 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
     }
 
     val cols: List<MutableList<Tray>> =
-        level.columns.map { col -> col.map { Tray(it.c, it.n, it.arrow, it.pid, it.hidden, it.lock, it.c2, it.n2) }.toMutableList() }
+        level.columns.map { col -> col.map { Tray(it.c, it.n, it.arrow, it.pid, it.hidden, it.lock) }.toMutableList() }
     val colX = FloatArray(cols.size) { 180f + (it - (cols.size - 1) / 2f) * 84f }
     val boxX = FloatArray(SLOTS) { 54f + 84f * it }
     /** Очереди коробок по местам: вторая и далее (первая стоит в [boxes]). */
@@ -70,6 +70,13 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
     /** Откуда шарик начал падать с горловины воронки на ленту (для отрисовки). */
     val bornX = FloatArray(n)
     val bornY = FloatArray(n)
+    /**
+     * Смещение шарика вперёд по ленте от центра своего гнезда: шарик, переехавший в пустое гнездо позади себя,
+     * ещё некоторое время рисуется там, где был, и «подъезжает» к новому месту (уплотнение ленты).
+     */
+    val off = FloatArray(n)
+    /** Когда воронка в последний раз отдала шарик ленте (для встряски застрявшей кучи). */
+    private var lastTake = 0f
     var phase = 0f
     val spawnQ = ArrayDeque<Spawn>()
     val hopper = ArrayList<Body>()
@@ -127,7 +134,7 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
     }
 
     private fun release(t: Tray, x: Float) {
-        for (k in 0 until t.n) spawnQ.addLast(Spawn(t.ballColor(k), x))
+        repeat(t.n) { spawnQ.addLast(Spawn(t.c, x)) }
         leaving.add(Leaving(t, x))
     }
 
@@ -151,7 +158,7 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
     /** Положение до последнего хода (тап, «очистить», «перемешать»): к нему возвращает «отменить». */
     private var lastMove: Snap? = null
 
-    private fun copyTray(t: Tray) = Tray(t.c, t.n, t.arrow, t.pid, t.hidden, t.lock, t.c2, t.n2).also { it.d = t.d }
+    private fun copyTray(t: Tray) = Tray(t.c, t.n, t.arrow, t.pid, t.hidden, t.lock).also { it.d = t.d }
     private fun copyBox(b: Box) = Box(b.c, b.slot).also {
         it.n = b.n; it.res = b.res; it.pop = b.pop; it.enter = b.enter; it.locked = b.locked; it.bump = b.bump; it.smokeT = b.smokeT; it.hidden = b.hidden
     }
@@ -177,7 +184,7 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
         for (i in cols.indices) { cols[i].clear(); cols[i].addAll(sn.cols[i]) }
         for (i in 0 until SLOTS) { boxes[i] = sn.boxes[i]; queues[i].clear(); queues[i].addAll(sn.queues[i]) }
         popping.clear(); popping.addAll(sn.popping)
-        System.arraycopy(sn.slots, 0, slots, 0, n); System.arraycopy(sn.born, 0, born, 0, n)
+        System.arraycopy(sn.slots, 0, slots, 0, n); System.arraycopy(sn.born, 0, born, 0, n); java.util.Arrays.fill(off, 0f)
         System.arraycopy(sn.bornX, 0, bornX, 0, n); System.arraycopy(sn.bornY, 0, bornY, 0, n)
         phase = sn.phase; time = sn.time; done = sn.done; elevatorOpen = sn.elevatorOpen
         spawnQ.clear(); spawnQ.addAll(sn.spawnQ)
@@ -229,7 +236,7 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
         for (attempt in 0 until SHUFFLE_TRIES) {
             java.util.Collections.shuffle(all, rnd)
             for (c in cols) c.clear()
-            all.forEachIndexed { i, t -> cols[i % cols.size].add(Tray(t.c, t.n, 0, 0, t.hidden, t.lock, t.c2, t.n2)) }
+            all.forEachIndexed { i, t -> cols[i % cols.size].add(Tray(t.c, t.n, 0, 0, t.hidden, t.lock)) }
             for (c in cols) c.forEachIndexed { i, t -> t.d = i.toFloat() }
             val (b, st) = Hints.snapshot(this)
             if (st.done == b.totalBoxes || Planner.solve(b, st, SHUFFLE_NODES).win) break
@@ -257,7 +264,7 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
         val cnt = IntArray(COLOR_COUNT)
         var tot = 0
         for (j in slots.indices) if (slots[j] >= 0 && tot < max) {
-            Geo.point(phase + j * sp, pt); burst(pt[0], pt[1], slots[j], spark)
+            Geo.point(phase + j * sp + off[j], pt); burst(pt[0], pt[1], slots[j], spark)
             cnt[slots[j]]++; tot++; slots[j] = -1
         }
         if (tot > 0) addTrays(cnt)
@@ -330,10 +337,14 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
                 val cur = (phase + j * sp) % Geo.L
                 if (cur < prev && slots[j] < 0) {
                     val body = physics.takeGate()
-                    if (body != null) { slots[j] = body.c; born[j] = time; bornX[j] = body.rx; bornY[j] = body.ry - LIFT }
+                    if (body != null) { slots[j] = body.c; born[j] = time; bornX[j] = body.rx; bornY[j] = body.ry - LIFT; off[j] = 0f; lastTake = time }
                 }
             }
+            // куча в воронке улеглась так, что ни один шарик не попадает в ворота, а на ленте есть место: встряхиваем
+            if (hopper.isEmpty() || occupied >= n) lastTake = time
+            else if (time - lastTake > 1.5f) { physics.shakeGate(rnd); lastTake = time }
             phase %= Geo.L
+            compact(dt)
             pickup(dt)
         }
 
@@ -379,6 +390,26 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
     }
 
     /**
+     * Уплотнение ленты: шарик, за которым (против хода ленты) пустое гнездо, перекатывается в него. Целая очередь шариков
+     * за пустым гнездом сдвигается разом, поэтому промежутки «схлопываются», а шарики собираются плотным рядом у гнезда 0
+     * (шва ленты; через шов шарики не катятся, иначе они бы вечно бегали по кругу), а свободное место собирается в одну
+     * длинную пустоту. Новый шарик, упавший в гнездо подальше, подкатывается к ряду. Шарик едет к новому гнезду `SLIDE_T` секунд (его смещение `off` тает до нуля).
+     * Шарик, ещё не долетевший с воронки до гнезда, переезжает вместе со своим падением.
+     */
+    private fun compact(dt: Float) {
+        for (j in 0 until n) if (off[j] > 0f) off[j] = max(0f, off[j] - sp / SLIDE_T * dt)
+        for (j in 0 until n) {
+            if (slots[j] < 0 || off[j] > sp * 0.25f) continue          // пусто или ещё катится: ждём
+            if (j == 0) continue                                      // шов ленты: гнездо 0 — опора, к ней всё и сжимается
+            val k = j - 1
+            if (slots[k] >= 0) continue
+            slots[k] = slots[j]; born[k] = born[j]; bornX[k] = bornX[j]; bornY[k] = bornY[j]
+            off[k] = off[j] + sp; off[j] = 0f
+            slots[j] = -1
+        }
+    }
+
+    /**
      * Шарик падает в коробку, просто проезжая над ней: так распорядилась воронка и порядок на ленте, больше ничего.
      * Собранная коробка тут же уступает место следующей, поэтому следующий шарик сразу падает в неё.
      */
@@ -388,7 +419,7 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
         for (j in 0 until n) {
             val c = slots[j]
             if (c < 0) continue
-            Geo.point(phase + j * sp, pt)
+            Geo.point(phase + j * sp + off[j], pt)
             if (pt[1] < Geo.CY + 8f) continue
             for (i in 0 until SLOTS) {
                 val b = boxes[i] ?: continue

@@ -11,7 +11,7 @@ class LevelsTest {
     fun allLevelsAreConsistent() {
         for (l in all) {
             val trayCount = IntArray(COLOR_COUNT)
-            l.columns.flatten().forEach { t -> for (k in 0 until t.n) trayCount[t.ballColor(k)]++ }
+            l.columns.flatten().forEach { t -> trayCount[t.c] += t.n }
             val boxCount = IntArray(COLOR_COUNT)
             l.boxes.forEach { boxCount[it]++ }
             for (c in 0 until COLOR_COUNT) assertEquals("уровень ${l.id} цвет $c", boxCount[c] * BOX, trayCount[c])
@@ -29,7 +29,7 @@ class LevelsTest {
         }
     }
 
-    /** Лотки вмещают 3..6 шариков, коробок ровно столько, сколько нужно шарикам, параметры совпадают с Levels.spec. */
+    /** Лотки вмещают 3..9 шариков (предел растёт по кривой), коробок ровно столько, сколько нужно шарикам, параметры совпадают с Levels.spec. */
     @Test
     fun levelsMatchTheirSpec() {
         for (l in all) {
@@ -37,7 +37,7 @@ class LevelsTest {
             assertEquals("уровень ${l.id}: коробок", s.colors * s.perColor, l.boxes.size)
             assertEquals("уровень ${l.id}: колонок", s.cols, l.columns.size)
             assertEquals("уровень ${l.id}: лифт", s.lift, l.elevator >= 0)
-            assertTrue("уровень ${l.id}: размер лотка", l.columns.flatten().all { it.n in 3..6 })
+            assertTrue("уровень ${l.id}: размер лотка", l.columns.flatten().all { it.n in 3..Levels.spec(l.id).sizeHi })
             assertEquals("уровень ${l.id}: цветов", s.colors, l.boxes.toSet().size)
         }
     }
@@ -175,7 +175,6 @@ class LevelsTest {
             assertTrue("уровень $id: коробок на цвет меньше", s.perColor >= prev.perColor)
             assertTrue("уровень $id: пар меньше", s.pairs >= prev.pairs)
             assertTrue("уровень $id: скрытых меньше", s.hiddenShare >= prev.hiddenShare)
-            assertTrue("уровень $id: обменов меньше", s.swaps >= prev.swaps)
             assertTrue("уровень $id: цепей меньше", s.chains >= prev.chains && s.maxLock >= prev.maxLock)
             assertTrue("уровень $id: скрытых коробок меньше", s.mysteryShare >= prev.mysteryShare)
             val jumps = (if (s.colors != prev.colors) 1 else 0) + (if (s.perColor != prev.perColor) 1 else 0) + (if (s.pairs != prev.pairs) 1 else 0)
@@ -185,37 +184,36 @@ class LevelsTest {
         assertEquals(COLOR_COUNT, Levels.spec(LEVEL_COUNT).colors)
         assertEquals(6, Levels.spec(LEVEL_COUNT).perColor)
         assertEquals(6, Levels.spec(LEVEL_COUNT).pairs)
-        assertTrue("к 200-му все усложнения в деле", Levels.spec(LEVEL_COUNT).let { it.swaps >= 4 && it.chains >= 3 && it.mysteryShare >= 0.5 })
-        assertTrue("к десятому (сжатому) уровню ещё далеко до максимума", Levels.spec(10).colors <= 5 && Levels.spec(10).perColor <= 3 && Levels.spec(10).pairs <= 1)
+        assertTrue("к 200-му все усложнения в деле", Levels.spec(LEVEL_COUNT).let { it.chains >= 3 && it.mysteryShare >= 0.5 && it.sizeHi == 9 })
+        assertTrue("к десятому (сжатому, сложность 90) уровню ещё далеко до максимума", Levels.spec(10).colors <= 6 && Levels.spec(10).perColor <= 3 && Levels.spec(10).pairs <= 2)
         assertTrue(all.filter { it.id < Lessons.all[LS_LIFT].at }.all { it.elevator < 0 })
         assertTrue(all.filter { it.id == Lessons.all[LS_LIFT].at }.all { it.elevator >= 0 })
         assertTrue("цвета на разных уровнях различаются", all.map { it.boxes.toSet() }.toSet().size > 5)
     }
 
-    /** Десять первых уровней — прежние уровни сложности 1, 4, 8, ..., 50 без единого изменения (раскладка, цвета, лифты, ленты). */
+    /** Первые восемь уровней — прежние уровни сложности 1, 4, 8, 12, 16, 20, 26, 34: раскладка, цвета и лифты не менялись (ленты подобраны заново после уплотнения). */
     @Test
-    fun firstTenLevelsAreTheOldOnes() {
+    fun firstEightLevelsAreTheOldOnes() {
         val sb = StringBuilder()
-        for (id in 1..10) {
+        for (id in 1..8) {
             val l = Levels.make(id)
             sb.append(Levels.diff(id)).append(' ')
             sb.append(l.columns.joinToString("|") { c -> c.joinToString(",") { "${it.c}.${it.n}.${it.arrow}.${it.pid}.${it.hidden}" } })
-            sb.append('#').append(l.boxes.joinToString()).append('#').append(l.elevator).append('#').append(l.belt).append('\n')
+            sb.append('#').append(l.boxes.joinToString()).append('#').append(l.elevator).append('\n')
         }
-        assertEquals(95375360, sb.toString().hashCode())
+        assertEquals(1273132537, sb.toString().hashCode())
     }
 
-    /** Уровни 1–200 остались такими же, как в версии 0.10.3 (раскладки, цепи, двухцветные лотки, скрытые коробки и ленты). */
+    /** Лотки одноцветные, размер от 3 до 9 и не больше предела своей ступени; к концу игры лотки доходят до 9. */
     @Test
-    fun firstTwoHundredLevelsAreUnchanged() {
-        val sb = StringBuilder()
-        for (id in 1..200) {
-            val l = Levels.make(id)
-            sb.append(id).append(' ')
-            sb.append(l.columns.joinToString("|") { c -> c.joinToString(",") { "${it.c}.${it.n}.${it.arrow}.${it.pid}.${it.hidden}.${it.lock}.${it.c2}.${it.n2}" } })
-            sb.append('#').append(l.boxes.joinToString()).append('#').append(l.elevator).append('#').append(l.belt).append('#').append(l.mystery.sorted().joinToString()).append('\n')
+    fun traysAreThreeToNineAndGrowWithTheCurve() {
+        var biggest = 0
+        for (l in all) {
+            val hi = Levels.spec(l.id).sizeHi
+            for (t in l.columns.flatten()) { assertTrue("уровень ${l.id}: лоток ${t.n}", t.n in 3..hi); biggest = maxOf(biggest, t.n) }
         }
-        assertEquals(716218376, sb.toString().hashCode())
+        assertEquals(9, biggest)
+        assertTrue(Levels.spec(LEVEL_COUNT).sizeHi == 9 && Levels.spec(Levels.EARLY.size + 1).sizeHi <= 6)
     }
 
     @Test
@@ -223,11 +221,11 @@ class LevelsTest {
         for (id in 1..LEVEL_COUNT) {
             val d = Levels.diff(id)
             if (id > 1) assertTrue("сложность растёт: $id", d > Levels.diff(id - 1))
-            if (d <= 50 && d !in Levels.EARLY) continue
+            if (d <= 90 && d !in Levels.EARLY) continue
             assertEquals("обратное отображение $id", id, Levels.idOf(d))
         }
-        assertEquals(51, Levels.diff(11))
-        assertEquals(50, Levels.diff(10))
+        assertEquals(91, Levels.diff(11))
+        assertEquals(90, Levels.diff(10))
     }
 
     @Test

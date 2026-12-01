@@ -97,9 +97,9 @@ object Planner {
         val main = s.copy()
         System.arraycopy(heads, 0, main.heads, 0, heads.size)
         // шарики приходят по одному, в порядке лотков; подходящая коробка забирает их сразу
-        for (t in batch) for (k in 0 until t.n) {
+        for (t in batch) repeat(t.n) {
             if (main.total >= b.cap) { settle(b, main); if (main.total >= b.cap) return null }
-            main.belt[t.ballColor(k)]++; main.total++
+            main.belt[t.c]++; main.total++
             settle(b, main)
         }
         return main

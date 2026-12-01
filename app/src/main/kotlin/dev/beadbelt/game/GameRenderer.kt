@@ -82,8 +82,9 @@ class GameRenderer(private val g: Painter, private val a: Assets, private val pr
         val pr = min(14f, game.sp * 0.5f - 1f)         // на очень длинных лентах гнёзда уменьшаются, чтобы не слипаться
         val mr = min(10.6f, pr - 3.4f)
         for (j in 0 until game.n) {
-            Geo.point(game.phase + j * game.sp, pt); px[j] = pt[0]; py[j] = pt[1]
+            Geo.point(game.phase + j * game.sp, pt)
             g.pocket(cv, pt[0], pt[1], pr)
+            Geo.point(game.phase + j * game.sp + game.off[j], pt); px[j] = pt[0]; py[j] = pt[1]       // шарик рисуется со смещением уплотнения
         }
         for (j in 0 until game.n) {
             val c = game.slots[j]; if (c < 0) continue
@@ -112,15 +113,7 @@ class GameRenderer(private val g: Painter, private val a: Assets, private val pr
         } else {
             g.crate(cv, a.tray[t.c], x, y, Assets.TRAY_W, Assets.TRAY_H, sc, alpha)
             val r = 8.5f * sc
-            for (k in 0 until t.n) g.marble(cv, x + ((k % 3) - 1) * 20f * sc, y - h / 2 + 12f + 12f * sc + (k / 3) * 20f * sc, r, t.ballColor(k), alpha)
-            if (t.mixed) {           // двухцветный: тонкая светлая черта между цветами
-                val rows = (t.n - t.n2) / 3
-                if ((t.n - t.n2) % 3 == 0 && rows in 1..1) {
-                    g.p.style = Paint.Style.FILL; g.p.shader = null; g.p.color = Theme.alpha(Theme.WHITE, alpha * 3 / 4)
-                    val ly = y - h / 2 + 12f + 12f * sc + 10f * sc
-                    cv.drawRect(x - 31f * sc, ly - 1f, x + 31f * sc, ly + 1f, g.p)
-                }
-            }
+            for (k in 0 until t.n) g.marble(cv, x + ((k % 3) - 1) * 20f * sc, y - h / 2 + 12f + 12f * sc + (k / 3) * 20f * sc, r, t.c, alpha)
         }
         if (chain > 0) chainOverlay(cv, x, y, sc, chain, alpha)
     }
@@ -231,7 +224,7 @@ class GameRenderer(private val g: Painter, private val a: Assets, private val pr
         p.color = Theme.alpha(Theme.pointer, ((90 + 100 * pulse) * fade).toInt())
         for (b in game.boxes) {
             if (b == null || b.locked) continue
-            if (b.c != t.c && b.c != t.c2) continue
+            if (b.c != t.c) continue
             g.rect.set(game.boxX[b.slot] - BOX_W / 2f - 4f, BOX_Y - BOX_H / 2f - 4f, game.boxX[b.slot] + BOX_W / 2f + 4f, BOX_Y + BOX_H / 2f + 4f)
             cv.drawRoundRect(g.rect, 16f, 16f, p)
         }
