@@ -15,7 +15,7 @@ import kotlin.math.min
 
 private const val BTN_BLOCK = -1     // нажатие поглощено (диалог, пауза), но действия нет
 private const val SPLASH_LEN = 3.1f     // сколько секунд длится заставка
-private const val VERSION_FALLBACK = "0.12.1"
+private const val VERSION_FALLBACK = "0.12.2"
 
 /**
  * Вид игры: цикл кадров, ввод и переходы между экранами.
@@ -485,7 +485,7 @@ class GameView(context: Context) : View(context) {
             BTN_SOUND_OFF -> { progress.sound = false; sound.enabled = false }
             BTN_GIFT -> {
                 val c = progress.claimGift()
-                ui.menuMsg = if (c > 0) tr("Подарок: +$c монет · день ${progress.giftStreak} подряд", "Gift: +$c coins · day ${progress.giftStreak} in a row") else tr("Следующий подарок будет завтра", "Next gift is tomorrow")
+                ui.menuMsg = if (c > 0) tr("Подарок: +${coinsText(c)} · ${progress.giftStreak}-й день подряд", "Gift: +${coinsText(c)} · day ${progress.giftStreak} in a row") else tr("Следующий подарок завтра", "Next gift tomorrow")
                 ui.menuMsgAt = ui.clock
             }
             BTN_NEXT -> if (g != null && !busy) {
@@ -573,7 +573,7 @@ class GameView(context: Context) : View(context) {
         ads.showRewarded { earned ->
             post {
                 busy = false; lastAdMs = now(); ads.load()
-                if (earned) onReward() else notify(tr("Видео не досмотрено: награды нет", "Video not finished: no reward"))
+                if (earned) onReward() else notify(tr("Видео не досмотрено, награды не будет", "Video not finished, no reward"))
             }
         }
     }
@@ -581,9 +581,9 @@ class GameView(context: Context) : View(context) {
     /** Нажатие на строку магазина: 0 — видео за монеты, дальше товары. */
     private fun shopItem(i: Int) {
         if (i == 0) {
-            if (progress.freeAdsLeft() <= 0) { notify(tr("На сегодня видео закончились", "No more videos today")); return }
+            if (progress.freeAdsLeft() <= 0) { notify(tr("На сегодня видео больше нет", "No more videos today")); return }
             if (!ads.rewardedReady) { notify(tr("Видео пока недоступно", "No video right now")); return }
-            watchRewarded { val c = progress.claimFreeAd(); notify(tr("+$c монет", "+$c coins")) }
+            watchRewarded { val c = progress.claimFreeAd(); notify("+" + coinsText(c)) }
             return
         }
         val o = Shop.offers.getOrNull(i - 1) ?: return
@@ -607,7 +607,7 @@ class GameView(context: Context) : View(context) {
             post {
                 busy = false
                 val n = progress.restoreOwned(skus)
-                notify(if (n > 0) tr("Восстановлено покупок: $n", "Purchases restored: $n") else tr("Нечего восстанавливать", "Nothing to restore"))
+                notify(if (n > 0) tr("Восстановлено покупок: $n", "Purchases restored: $n") else tr("Нет покупок для восстановления", "No purchases to restore"))
             }
         }
     }

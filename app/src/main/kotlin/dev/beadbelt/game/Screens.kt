@@ -147,31 +147,29 @@ class Screens(private val g: Painter, private val progress: Progress, private va
     private val twY = floatArrayOf(150f, 130f, 300f, 270f, 470f, 480f, 560f, 575f, 60f)
     private val twP = floatArrayOf(0f, 1.3f, 2.1f, 0.7f, 3.3f, 1.9f, 2.7f, 0.4f, 3.9f)
 
-    /** Строка «DataLaw DesignLab» со знаком над заголовком: плашка выезжает сверху. */
-    private val ribbonText = "DataLaw DesignLab"
-    private val ribbonW = g.textWidth(ribbonText, 13f, Theme.fontMedium) * 1.08f
+    /** Подвал меню: одна плашка «знак · DataLaw DesignLab · версия». */
+    private val footBrand = "DataLaw DesignLab"
+    private val footBrandW = g.textWidth(footBrand, 13f, Theme.fontMedium)
+    private val footVer = "v$version"
+    private val footVerW = g.textWidth(footVer, 13f, Theme.fontMedium)
 
-    private fun ribbon(cv: Canvas, e: Float, t: Float) {
-        val a = appear(e, 0.05f, 0.45f)
+    private fun footer(cv: Canvas, e: Float) {
+        val a = appear(e, 0.9f, 0.5f)
         if (a <= 0f) return
-        val w = 24f + 10f + ribbonW + 26f
-        val x0 = 180f - w / 2f; val y = 96f - (1f - easeOutBack(a)) * 26f
+        val w = 16f + 20f + 8f + footBrandW + 10f + 4f + 10f + footVerW + 16f
+        val x0 = 180f - w / 2f; val y = 610f
         val p = g.p
         p.style = Paint.Style.FILL; p.shader = null
-        p.color = Theme.alpha(Theme.BLACK, (60 * a).toInt()); g.rect.set(x0, y - 12f + 3f, x0 + w, y + 13f + 3f); cv.drawRoundRect(g.rect, 13f, 13f, p)
-        p.color = Theme.alpha(Theme.pillBg, (235 * a).toInt()); g.rect.set(x0, y - 12f, x0 + w, y + 13f); cv.drawRoundRect(g.rect, 13f, 13f, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f; p.color = Theme.alpha(Theme.GOLD, (150 * a).toInt()); cv.drawRoundRect(g.rect, 13f, 13f, p)
-        Logo.draw(cv, x0 + 22f, y, 20f, Theme.WHITE, 1f, (255 * a).toInt())
-        g.text(cv, ribbonText, x0 + 38f, y + 4.6f, 13f, Theme.alpha(Theme.WHITE, (240 * a).toInt()), Theme.fontMedium, Paint.Align.LEFT, shadow = false, spacing = 0.08f)
-        // блик пробегает по плашке раз в несколько секунд
-        val sh = ((t % 4.5f) - 1f) / 0.9f
-        if (sh in 0f..1f) {
-            cv.save(); clipPath.reset(); clipPath.addRoundRect(g.rect, 13f, 13f, Path.Direction.CW); cv.clipPath(clipPath)
-            p.style = Paint.Style.FILL; p.color = Theme.alpha(Theme.WHITE, (70 * a).toInt())
-            val sx = x0 - 20f + (w + 40f) * sh
-            shinePath.reset(); shinePath.moveTo(sx, y - 14f); shinePath.lineTo(sx + 10f, y - 14f); shinePath.lineTo(sx - 4f, y + 14f); shinePath.lineTo(sx - 14f, y + 14f); shinePath.close()
-            cv.drawPath(shinePath, p); cv.restore()
-        }
+        p.color = Theme.alpha(Theme.BLACK, (50 * a).toInt()); g.rect.set(x0, y - 13f + 3f, x0 + w, y + 13f + 3f); cv.drawRoundRect(g.rect, 13f, 13f, p)
+        p.color = Theme.alpha(Theme.pillBg, (235 * a).toInt()); g.rect.set(x0, y - 13f, x0 + w, y + 13f); cv.drawRoundRect(g.rect, 13f, 13f, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f; p.color = Theme.alpha(Theme.GOLD, (140 * a).toInt()); cv.drawRoundRect(g.rect, 13f, 13f, p)
+        Logo.draw(cv, x0 + 26f, y, 20f, Theme.WHITE, 1f, (255 * a).toInt())
+        var x = x0 + 16f + 20f + 8f
+        g.text(cv, footBrand, x, y + 4.6f, 13f, Theme.alpha(Theme.WHITE, (240 * a).toInt()), Theme.fontMedium, Paint.Align.LEFT, shadow = false)
+        x += footBrandW + 10f
+        p.style = Paint.Style.FILL; p.color = Theme.alpha(Theme.GOLD, (230 * a).toInt()); cv.drawCircle(x + 2f, y, 2f, p)
+        x += 4f + 10f
+        g.text(cv, footVer, x, y + 4.6f, 13f, Theme.alpha(Theme.WHITE, (190 * a).toInt()), Theme.fontMedium, Paint.Align.LEFT, shadow = false)
     }
 
     /** Блик, пробегающий по кнопке: клип по её форме и наклонная светлая полоса. */
@@ -229,7 +227,6 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         g.roundButton(cv, Layout.MENU_GEAR_X, Layout.MENU_GEAR_Y, 22f, ui.pr(BTN_SETTINGS))
         cv.save(); cv.translate(Layout.MENU_GEAR_X, Layout.MENU_GEAR_Y); cv.rotate(t * 22f); g.gear(cv, 0f, 0f); cv.restore()
 
-        ribbon(cv, e, t)
 
         // заголовок: буквы по очереди падают и пружинят, потом плавно «дышат» волной, а раз в несколько секунд по ним бежит прыжок
         for (i in letters.indices) {
@@ -296,9 +293,8 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         g.p.color = Theme.GREEN; cv.drawCircle(Layout.MENU_SHOP_X + 16f, ry - 16f, 7.5f, g.p)
         g.text(cv, "+", Layout.MENU_SHOP_X + 16f, ry - 11.5f, 14f, Theme.INK, shadow = false)
         val msgA = (3.5f - (ui.clock - ui.menuMsgAt)).coerceIn(0f, 1f)
-        if (msgA > 0f) g.text(cv, ui.menuMsg, 180f, 586f, 15f, Theme.alpha(Theme.accentText, (msgA * 255).toInt()), Theme.fontMedium)
-        // версия внизу
-        g.text(cv, "v$version", 180f, 624f, 13f, Theme.alpha(Theme.text, (140 * appear(e, 1.1f, 0.5f)).toInt()), Theme.fontMedium, shadow = false, spacing = 0.06f)
+        if (msgA > 0f) g.textFit(cv, ui.menuMsg, 180f, 572f, 17f, Theme.alpha(Theme.accentText, (msgA * 255).toInt()), Theme.fontMedium, Paint.Align.CENTER, 330f)
+        footer(cv, e)
     }
 
     // ---------- заставка при запуске ----------
@@ -345,19 +341,19 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         g.text(cv, tr("Настройки", "Settings"), 180f, 49f, 26f)
         cardFrame(cv, Layout.SET_CARD)
         val lab = Theme.alpha(Theme.WHITE, 230)
-        g.text(cv, tr("Язык", "Language"), 36f, 130f, 16f, lab, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
+        g.text(cv, tr("Язык", "Language"), 36f, 130f, 18f, lab, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
         g.chip(cv, Layout.LANG_CHIPS[0], tr("Авто", "Auto"), progress.langMode == Lang.AUTO, ui.pr(BTN_LANG))
         g.chip(cv, Layout.LANG_CHIPS[1], "Русский", progress.langMode == Lang.RU, ui.pr(BTN_LANG + 1))
         g.chip(cv, Layout.LANG_CHIPS[2], "English", progress.langMode == Lang.EN, ui.pr(BTN_LANG + 2))
-        g.text(cv, tr("Тема", "Theme"), 36f, 238f, 16f, lab, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
+        g.text(cv, tr("Тема", "Theme"), 36f, 238f, 18f, lab, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
         g.chip(cv, Layout.THEME_CHIPS[0], tr("Тёмная", "Dark"), Theme.dark, ui.pr(BTN_THEME))
         g.chip(cv, Layout.THEME_CHIPS[1], tr("Светлая", "Light"), !Theme.dark, ui.pr(BTN_THEME + 1))
-        g.text(cv, tr("Звук", "Sound"), 36f, 346f, 16f, lab, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
+        g.text(cv, tr("Звук", "Sound"), 36f, 346f, 18f, lab, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
         g.chip(cv, Layout.SOUND_CHIPS[0], tr("Вкл", "On"), progress.sound, ui.pr(BTN_SOUND_ON))
         g.chip(cv, Layout.SOUND_CHIPS[1], tr("Выкл", "Off"), !progress.sound, ui.pr(BTN_SOUND_OFF))
         val rs = Layout.SET_RESET
-        g.button(cv, rs[0], rs[1], rs[2], rs[3], if (ui.resetArmT > 0f) tr("Точно сбросить? Нажми ещё раз", "Really reset? Tap again") else tr("Сбросить уровни", "Reset levels"), 2, ui.pr(BTN_RESET))
-        g.text(cv, "Bead Belt  v$version", 180f, 566f, 14f, Theme.textDim, Theme.fontMedium, shadow = false)
+        g.button(cv, rs[0], rs[1], rs[2], rs[3], if (ui.resetArmT > 0f) tr("Нажми ещё раз для сброса", "Tap again to reset") else tr("Сбросить уровни", "Reset levels"), 2, ui.pr(BTN_RESET))
+        g.text(cv, "Bead Belt  v$version", 180f, 566f, 15f, Theme.textDim, Theme.fontMedium, shadow = false)
         brand(cv, 598f)
     }
 
@@ -365,15 +361,28 @@ class Screens(private val g: Painter, private val progress: Progress, private va
 
     private var infoHead: List<String> = emptyList()
     private var infoBody: List<String> = emptyList()
+    private var infoSize = 18f
+    private var infoStep = 25f
 
     private var infoTag: String? = null
     private var infoOk: String? = null
 
-    /** `tag` и `ok` — подпись над заголовком и текст кнопки; по умолчанию «Подсказка» и «Понятно». */
+    /**
+     * `tag` и `ok` — подпись над заголовком и текст кнопки; по умолчанию «Подсказка» и «Понятно».
+     * Шрифт подбирается самым крупным из тех, при которых текст помещается, а карточка по высоте
+     * подгоняется под текст и встаёт по центру экрана. Для этого меняются прямоугольники `Layout.INFO_CARD` и `Layout.INFO_OK`.
+     */
     fun prepareInfo(head: String, body: String, tag: String? = null, ok: String? = null) {
         infoTag = tag; infoOk = ok
-        infoHead = g.wrap(head, 17f, Theme.fontBlack, 264f).take(3)
-        infoBody = g.wrap(body, 14f, Theme.fontMedium, 264f).take(7)
+        infoHead = g.wrap(head, 20f, Theme.fontBlack, 272f).take(2)
+        var size = 18f
+        var lines = g.wrap(body, size, Theme.fontMedium, 272f)
+        while (lines.size > 11 && size > 14f) { size -= 1f; lines = g.wrap(body, size, Theme.fontMedium, 272f) }
+        infoBody = lines; infoSize = size; infoStep = size * 1.38f
+        val h = 228f + (infoHead.size - 1) * 26f + (infoBody.size - 1) * infoStep
+        val top = ((H - h) / 2f - 8f).coerceAtLeast(60f)
+        val c = Layout.INFO_CARD; c[0] = 24f; c[1] = top; c[2] = 336f; c[3] = top + h
+        val b = Layout.INFO_OK; b[0] = 80f; b[1] = top + h - 24f - 46f; b[2] = 280f; b[3] = top + h - 24f
     }
 
     fun info(cv: Canvas, ui: Ui) {
@@ -382,14 +391,15 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         p.color = Theme.alpha(Theme.overlay, 190); cv.drawRect(-500f, -500f, W + 500f, H + 500f, p)
         val c = Layout.INFO_CARD
         cardFrame(cv, c)
-        g.info(cv, 48f, 169f, 1.25f)
-        g.text(cv, infoTag ?: tr("Подсказка", "Hint"), 66f, 175f, 13f, Theme.GOLD, Theme.fontBlack, Paint.Align.LEFT, shadow = false, spacing = 0.08f)
-        var y = 206f
-        for (line in infoHead) { g.text(cv, line, 44f, y, 17f, Theme.WHITE, Theme.fontBlack, Paint.Align.LEFT, shadow = false); y += 22f }
-        y += 2f
+        val top = c[1]
+        g.info(cv, 48f, top + 39f, 1.25f)
+        g.text(cv, infoTag ?: tr("Подсказка", "Hint"), 68f, top + 46f, 14f, Theme.GOLD, Theme.fontBlack, Paint.Align.LEFT, shadow = false, spacing = 0.08f)
+        var y = top + 80f
+        for (line in infoHead) { g.text(cv, line, 44f, y, 20f, Theme.WHITE, Theme.fontBlack, Paint.Align.LEFT, shadow = false); y += 26f }
+        y += -26f + 14f
         p.style = Paint.Style.FILL; p.color = Theme.alpha(Theme.WHITE, 40); cv.drawRect(44f, y, 316f, y + 1.5f, p)
-        y += 26f
-        for (line in infoBody) { g.text(cv, line, 44f, y, 14f, Theme.alpha(Theme.WHITE, 225), Theme.fontMedium, Paint.Align.LEFT, shadow = false); y += 20f }
+        y += 34f
+        for (line in infoBody) { g.text(cv, line, 44f, y, infoSize, Theme.alpha(Theme.WHITE, 230), Theme.fontMedium, Paint.Align.LEFT, shadow = false); y += infoStep }
         val b = Layout.INFO_OK
         g.button(cv, b[0], b[1], b[2], b[3], infoOk ?: tr("Понятно", "Got it"), 0, ui.pr(BTN_INFO_OK))
     }
@@ -485,18 +495,18 @@ class Screens(private val g: Painter, private val progress: Progress, private va
             p.color = Theme.alpha(Theme.WHITE, 50); g.rect.set(156f, iy - 27f, 204f, iy - 4f); cv.drawOval(g.rect, p)
             g.text(cv, "!", 180f, iy + 13f, 40f, Theme.WHITE, shadow = false)
         }
-        g.text(cv, if (won && last) tr("Все уровни пройдены!", "All levels complete!") else if (won) tr("Готово!", "Done!") else tr("Конвейер забит", "Belt jammed"), 180f, c[1] + 124f, if (won && last) 25f else if (won) 32f else 27f, if (won && last) Theme.GOLD else Theme.WHITE)
+        g.text(cv, if (won && last) tr("Все уровни пройдены!", "All levels complete!") else if (won) tr("Готово!", "Done!") else tr("Лента забита", "Belt jammed"), 180f, c[1] + 124f, if (won && last) 25f else if (won) 32f else 27f, if (won && last) Theme.GOLD else Theme.WHITE)
         val sub = when {
             !won -> tr("Нет подходящих коробок", "No matching boxes")
-            last -> tr("Ты прошёл все $LEVEL_COUNT уровней · ★ ${progress.totalStars}/${LEVEL_COUNT * 3}", "You beat all $LEVEL_COUNT levels · ★ ${progress.totalStars}/${LEVEL_COUNT * 3}")
-            stars >= 3 -> tr("Чисто! Без помощи", "Clean! No help used")
+            last -> tr("Пройдены все $LEVEL_COUNT уровней · ★ ${progress.totalStars}/${LEVEL_COUNT * 3}", "All $LEVEL_COUNT levels beaten · ★ ${progress.totalStars}/${LEVEL_COUNT * 3}")
+            stars >= 3 -> tr("Чисто! Помощники не понадобились", "Clean! No helpers needed")
             else -> tr("Уровень ${game.level.id} пройден", "Level ${game.level.id} complete")
         }
         val hasPrize = won && prize.isNotEmpty()
-        g.text(cv, if (hasPrize) tr("Урок пройден!", "Lesson complete!") else sub, 180f, c[1] + (if (hasPrize) 148f else 152f), 15f, Theme.alpha(Theme.WHITE, 200), Theme.fontMedium, shadow = false)
+        g.textFit(cv, if (hasPrize) tr("Урок пройден!", "Lesson complete!") else sub, 180f, c[1] + (if (hasPrize) 148f else 152f), 17f, Theme.alpha(Theme.WHITE, 210), Theme.fontMedium, Paint.Align.CENTER, 290f)
         if (hasPrize) {     // приз за урок: появляется после звёзд
             val pa = ((ui.endT - 0.9f) / 0.3f).coerceIn(0f, 1f)
-            g.text(cv, prize, 180f, c[1] + 180f, if (prize.length > 22) 14f else 17f, Theme.alpha(Theme.GOLD, (255 * pa).toInt()), Theme.fontBlack, shadow = false)
+            g.textFit(cv, prize, 180f, c[1] + 180f, 18f, Theme.alpha(Theme.GOLD, (255 * pa).toInt()), Theme.fontBlack, Paint.Align.CENTER, 290f)
         }
         if (won) {      // награда «набегает»
             val shown = (reward * ((ui.endT - 0.8f) / 0.7f).coerceIn(0f, 1f)).toInt()
@@ -507,17 +517,17 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         if (!won && game.canRevive() && (coinOk || adReady)) {
             if (coinOk && adReady) {         // ещё шанс и за монеты, и за видео: кнопка делится пополам
                 val l = Layout.END_REVIVE_L; val r = Layout.END_REVIVE_R
-                g.button(cv, l[0], l[1], l[2], l[3], tr("Шанс · ${Progress.REVIVE_PRICE}", "Chance · ${Progress.REVIVE_PRICE}"), 0, ui.pr(BTN_REVIVE))
-                g.button(cv, r[0], r[1], r[2], r[3], tr("Шанс · видео", "Chance · video"), 1, ui.pr(BTN_AD_REVIVE))
+                g.button(cv, l[0], l[1], l[2], l[3], tr("Ещё шанс · ${Progress.REVIVE_PRICE}", "Retry · ${Progress.REVIVE_PRICE}"), 0, ui.pr(BTN_REVIVE))
+                g.button(cv, r[0], r[1], r[2], r[3], tr("Шанс за видео", "Retry · video"), 1, ui.pr(BTN_AD_REVIVE))
             } else {
                 val rv = Layout.END_REVIVE
-                if (coinOk) g.button(cv, rv[0], rv[1], rv[2], rv[3], tr("Ещё шанс  ·  ${Progress.REVIVE_PRICE}", "Second chance  ·  ${Progress.REVIVE_PRICE}"), 0, ui.pr(BTN_REVIVE))
-                else g.button(cv, rv[0], rv[1], rv[2], rv[3], tr("Ещё шанс  ·  видео", "Second chance  ·  video"), 0, ui.pr(BTN_AD_REVIVE))
+                if (coinOk) g.button(cv, rv[0], rv[1], rv[2], rv[3], tr("Ещё шанс · ${Progress.REVIVE_PRICE}", "Second chance · ${Progress.REVIVE_PRICE}"), 0, ui.pr(BTN_REVIVE))
+                else g.button(cv, rv[0], rv[1], rv[2], rv[3], tr("Ещё шанс за видео", "Second chance · video"), 0, ui.pr(BTN_AD_REVIVE))
             }
         }
         if (won && adReady && !doubled && prize.isEmpty() && reward > 0 && ui.endT > 1.5f) {      // удвоить награду за видео
             val d = Layout.END_DOUBLE
-            g.button(cv, d[0], d[1], d[2], d[3], tr("×2 видео", "×2 video"), 1, ui.pr(BTN_AD_DOUBLE))
+            g.button(cv, d[0], d[1], d[2], d[3], tr("×2 за видео", "×2 for video"), 1, ui.pr(BTN_AD_DOUBLE))
         }
         val n = Layout.END_NEXT; val m = Layout.END_MENU
         g.button(cv, n[0], n[1], n[2], n[3], if (won && !last) tr("Дальше", "Next") else if (won) tr("К уровням", "Levels") else tr("Ещё раз", "Retry"), 0, ui.pr(BTN_NEXT))
@@ -574,8 +584,8 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         p.style = Paint.Style.STROKE; p.strokeWidth = 2f; p.color = Theme.cardEdge; g.rect.set(r[0], r[1] + dy, r[2], r[3] + dy); cv.drawRoundRect(g.rect, 18f, 18f, p)
         val cy = (r[1] + r[3]) / 2f + dy
         shopIcon(cv, icon, 42f, cy)
-        g.text(cv, title, 68f, cy - 3f, 15f, Theme.WHITE, Theme.fontBlack, Paint.Align.LEFT, shadow = false)
-        g.text(cv, sub, 68f, cy + 14f, 11.5f, Theme.alpha(Theme.WHITE, 200), Theme.fontMedium, Paint.Align.LEFT, shadow = false)
+        g.textFit(cv, title, 68f, cy - 3f, 16.5f, Theme.WHITE, Theme.fontBlack, Paint.Align.LEFT, 174f)
+        g.textFit(cv, sub, 68f, cy + 14.5f, 13f, Theme.alpha(Theme.WHITE, 210), Theme.fontMedium, Paint.Align.LEFT, 174f)
         g.button(cv, 248f, cy - 15f, 338f, cy + 15f, right, kind, 0f)
     }
 
@@ -583,10 +593,10 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         SKU_STARTER -> tr("Стартовый набор", "Starter pack")
         SKU_NOADS -> tr("Без рекламы", "No ads")
         SKU_HINTS -> tr("Авторасклад ×${o.prize.aids[AID_HINT]}", "Auto-play ×${o.prize.aids[AID_HINT]}")
-        SKU_UNDOS -> tr("Отмены хода ×${o.prize.aids[AID_UNDO]}", "Undos ×${o.prize.aids[AID_UNDO]}")
-        SKU_SHUFFLES -> tr("Перемешать ×${o.prize.aids[AID_SHUFFLE]}", "Shuffles ×${o.prize.aids[AID_SHUFFLE]}")
+        SKU_UNDOS -> tr("Отмена хода ×${o.prize.aids[AID_UNDO]}", "Undo ×${o.prize.aids[AID_UNDO]}")
+        SKU_SHUFFLES -> tr("Перемешивание ×${o.prize.aids[AID_SHUFFLE]}", "Shuffle ×${o.prize.aids[AID_SHUFFLE]}")
         SKU_CLEARS -> tr("Очистка ленты ×${o.prize.aids[AID_CLEAR]}", "Belt clears ×${o.prize.aids[AID_CLEAR]}")
-        else -> tr("${o.prize.coins} монет", "${o.prize.coins} coins")
+        else -> coinsText(o.prize.coins).replaceFirstChar { it.uppercase() }
     }
 
     private fun offerSub(o: Offer) = when (o.sku) {
@@ -595,10 +605,10 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         SKU_COINS_S -> tr("Горсть монет", "A handful of coins")
         SKU_COINS_M -> tr("Выгоднее", "Better value")
         SKU_COINS_L -> tr("Самый выгодный", "Best value")
-        SKU_HINTS -> tr("Сам высыпает половину лотков", "Pours half of the trays for you")
-        SKU_UNDOS -> tr("Вернуть ход назад", "Take a move back")
-        SKU_SHUFFLES -> tr("Новая раздача лотков", "A fresh deal of trays")
-        else -> tr("Метла для ленты", "A broom for the belt")
+        SKU_HINTS -> tr("Сам высыплет половину лотков", "Pours half of the trays for you")
+        SKU_UNDOS -> tr("Вернут ход назад", "Takes a move back")
+        SKU_SHUFFLES -> tr("Лотки раздадутся заново", "Deals the trays again")
+        else -> tr("Освободит ленту от шариков", "Sweeps the belt clear")
     }
 
     fun shop(cv: Canvas, ui: Ui, billing: Billing, adReady: Boolean, freeLeft: Int) {
@@ -610,15 +620,15 @@ class Screens(private val g: Painter, private val progress: Progress, private va
 
         val videoSub = when {
             !adReady -> tr("Видео пока недоступно", "No video right now")
-            freeLeft <= 0 -> tr("Лимит на сегодня, приходи завтра", "Daily limit reached, come back tomorrow")
-            else -> tr("Смотри видео: +${Shop.FREE_COINS} · ещё $freeLeft", "Watch a video: +${Shop.FREE_COINS} · $freeLeft left")
+            freeLeft <= 0 -> tr("На сегодня всё. До завтра!", "That is all for today. See you!")
+            else -> tr("Видео: +${Shop.FREE_COINS} монет · осталось $freeLeft", "Watch a video: +${Shop.FREE_COINS} · $freeLeft left")
         }
         val videoOn = adReady && freeLeft > 0
         shopRow(cv, ui, 0, ICON_COIN, tr("Бесплатные монеты", "Free coins"), videoSub, if (videoOn) tr("Видео", "Video") else "—", if (videoOn) 0 else 1)
         for ((k, o) in Shop.offers.withIndex()) {
             val price = billing.price(o.sku)
             val owned = progress.owned(o.sku)
-            val right = if (owned) tr("Есть", "Owned") else price ?: "…"
+            val right = if (owned) tr("Куплено", "Owned") else price ?: "…"
             shopRow(cv, ui, k + 1, o.icon, offerTitle(o), offerSub(o), right, if (owned || price == null) 1 else 0)
         }
         val b = Layout.SHOP_RESTORE
@@ -632,10 +642,10 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         p.style = Paint.Style.FILL; p.shader = null
         p.color = Theme.alpha(0xFF0A1535.toInt(), 245); cv.drawRect(-500f, -500f, W + 500f, H + 500f, p)
         g.text(cv, tr("Тестовая реклама", "Test ad"), 180f, 250f, 30f, Theme.WHITE)
-        g.text(cv, tr("В релизной сборке здесь настоящая", "A real ad plays here in the"), 180f, 290f, 14f, Theme.alpha(Theme.WHITE, 200), Theme.fontMedium, shadow = false)
-        g.text(cv, tr("реклама. Эта заглушка денег не приносит.", "release build. This stub earns nothing."), 180f, 312f, 14f, Theme.alpha(Theme.WHITE, 200), Theme.fontMedium, shadow = false)
+        g.textFit(cv, tr("В релизной версии здесь будет настоящая", "In the release build a real ad"), 180f, 292f, 16f, Theme.alpha(Theme.WHITE, 210), Theme.fontMedium, Paint.Align.CENTER, 320f)
+        g.textFit(cv, tr("реклама. Это заглушка, она ничего не приносит.", "plays here. This stub earns nothing."), 180f, 316f, 16f, Theme.alpha(Theme.WHITE, 210), Theme.fontMedium, Paint.Align.CENTER, 320f)
         val left = 3f - t
-        if (left > 0f) g.text(cv, tr("Можно закрыть через ${(left + 0.99f).toInt()}", "You can close it in ${(left + 0.99f).toInt()}"), 180f, 470f, 17f, Theme.GOLD, shadow = false)
+        if (left > 0f) g.text(cv, tr("Закрыть можно через ${(left + 0.99f).toInt()} с", "You can close it in ${(left + 0.99f).toInt()} s"), 180f, 470f, 17f, Theme.GOLD, shadow = false)
         else {
             val b = Layout.AD_CLOSE
             g.button(cv, b[0], b[1], b[2], b[3], if (interstitial) tr("Закрыть", "Close") else tr("Забрать награду", "Claim reward"), 0, ui.pr(BTN_AD_CLOSE))
@@ -645,39 +655,65 @@ class Screens(private val g: Painter, private val progress: Progress, private va
     // ---------- как играть ----------
 
     private val rulesRu = listOf(
-        "Нажми на лоток: шарики посыплются" to "в воронку и поедут по конвейеру.",
-        "Шарик сам влетит в коробку своего" to "цвета, когда проедет мимо. Нужно по 3.",
-        "Серый лоток «?»: цвет станет виден," to "когда он выйдет вперёд колонки.",
-        "Золотая стрелка между лотками: тап по" to "ведущему запускает и ведомого. Назад нет.",
-        "Лоток в цепи: откроется, когда соберёшь" to "столько коробок, сколько на значке.",
-        "Серая коробка «?»: цвет откроется," to "когда она выйдет вперёд своей стопки.",
-        "Лента забита, и ничего не подходит —" to "проигрыш. Думай, что и когда сыпать.",
-        "Внизу: авторасклад (палочка), отмена, перемешать" to "лотки, очистить ленту. Открываются уроками.",
+        "Нажми на лоток: шарики высыплются в воронку и поедут по ленте.",
+        "Шарик запрыгнет в коробку своего цвета, когда проедет мимо. В коробке три места.",
+        "Серый лоток с «?» прячет цвет, пока не выйдет вперёд в колонке.",
+        "Золотая стрелка связывает лотки: нажмёшь на ведущий — высыплется и ведомый. Назад связь не работает.",
+        "Лоток в цепи откроется, когда соберёшь столько коробок, сколько указано на значке.",
+        "Серая коробка с «?» откроется, когда выйдет вперёд в стопке.",
+        "Лента забита, и ни одна коробка не подходит? Уровень проигран. Думай, что высыпать.",
+        "Помощники внизу открываются на уроках: авторасклад, отмена, перемешивание, очистка ленты.",
     )
     private val rulesEn = listOf(
-        "Tap a tray: its beads pour" to "into the funnel and ride the belt.",
-        "A bead jumps into the box of its" to "color as it passes by. Each needs 3.",
-        "Grey tray with ?: its color shows" to "once it reaches the front of the column.",
-        "Golden arrow between trays: tapping" to "the leader launches the follower, never back.",
-        "Chained tray: opens once you collect" to "as many boxes as the badge says.",
-        "Grey box with ?: its color shows" to "once it reaches the front of its stack.",
-        "Belt full and nothing matches —" to "you lose. Plan what to pour and when.",
-        "Below: auto-play (wand), undo, shuffle trays," to "clear the belt. Unlocked by lessons.",
+        "Tap a tray: its beads pour into the funnel and ride the belt.",
+        "A bead jumps into the box of its color as it passes by. Each box takes three.",
+        "A grey tray with “?” hides its color until it reaches the front of its column.",
+        "A golden arrow links trays: tap the leader and the follower pours too. It never works backwards.",
+        "A chained tray opens once you have filled as many boxes as the badge says.",
+        "A grey box with “?” shows its color once it reaches the front of its stack.",
+        "If the belt is full and no box matches, the level is lost. Plan what to pour, and when.",
+        "Helpers below: auto-play, undo, shuffle and belt clear. They are unlocked by lessons.",
     )
 
+    private var helpVer = -1
+    private var helpSize = 15f
+    private var helpStep = 20f
+    private var helpGap = 10f
+    private var helpLines: List<List<String>> = emptyList()
+
+    /** Правила переносятся по ширине; шрифт берётся самым крупным из тех, при которых всё помещается в карточку. */
+    private fun prepareHelp() {
+        if (helpVer == Lang.version) return
+        helpVer = Lang.version
+        val rules = if (Lang.ru) rulesRu else rulesEn
+        val room = 626f - 24f - 118f
+        var size = 17f
+        while (true) {
+            val lines = rules.map { g.wrap(it, size, Theme.fontMedium, 262f) }
+            val step = size * 1.32f
+            val used = lines.sumOf { it.size } * step + (rules.size - 1) * 8f
+            if (used <= room || size <= 13f) {
+                helpLines = lines; helpSize = size; helpStep = step
+                helpGap = if (rules.size > 1) ((room - lines.sumOf { it.size } * step) / (rules.size - 1)).coerceIn(8f, 20f) else 0f
+                return
+            }
+            size -= 0.5f
+        }
+    }
+
     fun help(cv: Canvas, ui: Ui) {
+        prepareHelp()
         g.roundButton(cv, Layout.HUD_L_X, Layout.HUD_Y, Layout.HUD_R, ui.pr(BTN_BACK)); g.back(cv, Layout.HUD_L_X, Layout.HUD_Y)
         g.text(cv, tr("Как играть", "How to play"), 180f, 49f, 26f)
-        val c = floatArrayOf(20f, 86f, 340f, 604f)
+        val c = floatArrayOf(20f, 82f, 340f, 626f)
         cardFrame(cv, c)
-        var y = 122f
-        for ((i, r) in (if (Lang.ru) rulesRu else rulesEn).withIndex()) {
+        var y = 118f
+        for ((i, lines) in helpLines.withIndex()) {
             g.p.style = Paint.Style.FILL; g.p.shader = null
-            g.p.color = Theme.GOLD; cv.drawCircle(42f, y - 5f, 11f, g.p)
-            g.text(cv, "${i + 1}", 42f, y, 14f, Theme.INK, shadow = false)
-            g.text(cv, r.first, 62f, y - 4f, 13f, Theme.WHITE, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
-            g.text(cv, r.second, 62f, y + 15f, 13f, Theme.WHITE, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
-            y += 56f
+            g.p.color = Theme.GOLD; cv.drawCircle(42f, y - helpSize * 0.32f, 11f, g.p)
+            g.text(cv, "${i + 1}", 42f, y - helpSize * 0.32f + 5f, 14f, Theme.INK, shadow = false)
+            for ((k, line) in lines.withIndex()) g.text(cv, line, 64f, y + k * helpStep, helpSize, Theme.WHITE, Theme.fontMedium, Paint.Align.LEFT, shadow = false)
+            y += lines.size * helpStep + helpGap
         }
     }
 }

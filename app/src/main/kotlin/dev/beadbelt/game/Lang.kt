@@ -24,5 +24,14 @@ object Lang {
     }
 }
 
+/** Форма существительного по числу: 1 монета, 2 монеты, 5 монет (для английского — one / many). */
+fun plural(n: Int, one: String, few: String, many: String): String {
+    val m100 = n % 100; val m10 = n % 10
+    return when { m100 in 11..14 -> many; m10 == 1 -> one; m10 in 2..4 -> few; else -> many }
+}
+
+/** «1 монета», «2 монеты», «40 монет» / “1 coin”, “40 coins”. */
+fun coinsText(n: Int): String = if (Lang.ru) "$n ${plural(n, "монета", "монеты", "монет")}" else if (n == 1) "1 coin" else "$n coins"
+
 /** Строка на текущем языке. Обе строки — константы, поэтому в кадре ничего не создаётся. */
 fun tr(ru: String, en: String): String = if (Lang.ru) ru else en

@@ -109,6 +109,12 @@ class Painter(val a: Assets, val sw: Float, val sh: Float, am: AssetManager? = n
         p.shader = null
     }
 
+    /** Однострочный текст, который ужимается, если не помещается в `maxW` (в рамки он вылезать не должен). */
+    fun textFit(cv: Canvas, s: String, x: Float, y: Float, size: Float, color: Int, font: Typeface, align: Paint.Align, maxW: Float, shadow: Boolean = false) {
+        val tw = textWidth(s, size, font)
+        text(cv, s, x, y, if (tw > maxW) size * maxW / tw else size, color, font, align, shadow)
+    }
+
     fun textWidth(s: String, size: Float, font: Typeface = Theme.fontBlack): Float {
         p.textSize = size; p.typeface = font; return p.measureText(s)
     }
