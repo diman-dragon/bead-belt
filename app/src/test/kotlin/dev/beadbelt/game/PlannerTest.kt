@@ -85,21 +85,4 @@ class PlannerTest {
         assertTrue("за 3 минуты ни одна коробка не собралась", checked)
     }
 
-    /** «Ещё шанс»: после проигрыша шарики возвращаются в лотки, и игру можно продолжить. */
-    @Test
-    fun reviveBringsMarblesBackAndTheGameContinues() {
-        val g = Game(Levels.make(30)) { _, _ -> }
-        var t = 0f; var i = 0
-        while (g.state == State.PLAY && t < 600f) {
-            if (t > i * 0.3f && g.cols.any { it.isNotEmpty() }) { g.tapColumn(i % g.cols.size); i++ }
-            g.update(dt); t += dt
-        }
-        if (g.state == State.LOST) {
-            assertTrue(g.revive())
-            assertEquals(State.PLAY, g.state)
-            assertTrue("шариков на ленте не осталось", g.slots.all { it < 0 })
-            repeat(60) { g.update(dt) }
-            assertEquals("игра идёт дальше, а не проигрывает мгновенно", State.PLAY, g.state)
-        }
-    }
 }

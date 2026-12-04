@@ -147,29 +147,27 @@ class Screens(private val g: Painter, private val progress: Progress, private va
     private val twY = floatArrayOf(150f, 130f, 300f, 270f, 470f, 480f, 560f, 575f, 60f)
     private val twP = floatArrayOf(0f, 1.3f, 2.1f, 0.7f, 3.3f, 1.9f, 2.7f, 0.4f, 3.9f)
 
-    /** Подвал меню: одна плашка «знак · DataLaw DesignLab · версия». */
+    /** Подвал меню: одна плашка, слева знак на две строки, справа название студии и под ним версия. */
     private val footBrand = "DataLaw DesignLab"
-    private val footBrandW = g.textWidth(footBrand, 13f, Theme.fontMedium)
+    private val footBrandW = g.textWidth(footBrand, 14f, Theme.fontMedium)
     private val footVer = "v$version"
-    private val footVerW = g.textWidth(footVer, 13f, Theme.fontMedium)
+    private val footVerW = g.textWidth(footVer, 12.5f, Theme.fontMedium)
 
     private fun footer(cv: Canvas, e: Float) {
         val a = appear(e, 0.9f, 0.5f)
         if (a <= 0f) return
-        val w = 16f + 20f + 8f + footBrandW + 10f + 4f + 10f + footVerW + 16f
-        val x0 = 180f - w / 2f; val y = 610f
+        val textW = maxOf(footBrandW, footVerW)
+        val w = 14f + 30f + 12f + textW + 18f
+        val x0 = 180f - w / 2f; val y = 608f; val hh = 21f
         val p = g.p
         p.style = Paint.Style.FILL; p.shader = null
-        p.color = Theme.alpha(Theme.BLACK, (50 * a).toInt()); g.rect.set(x0, y - 13f + 3f, x0 + w, y + 13f + 3f); cv.drawRoundRect(g.rect, 13f, 13f, p)
-        p.color = Theme.alpha(Theme.pillBg, (235 * a).toInt()); g.rect.set(x0, y - 13f, x0 + w, y + 13f); cv.drawRoundRect(g.rect, 13f, 13f, p)
-        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f; p.color = Theme.alpha(Theme.GOLD, (140 * a).toInt()); cv.drawRoundRect(g.rect, 13f, 13f, p)
-        Logo.draw(cv, x0 + 26f, y, 20f, Theme.WHITE, 1f, (255 * a).toInt())
-        var x = x0 + 16f + 20f + 8f
-        g.text(cv, footBrand, x, y + 4.6f, 13f, Theme.alpha(Theme.WHITE, (240 * a).toInt()), Theme.fontMedium, Paint.Align.LEFT, shadow = false)
-        x += footBrandW + 10f
-        p.style = Paint.Style.FILL; p.color = Theme.alpha(Theme.GOLD, (230 * a).toInt()); cv.drawCircle(x + 2f, y, 2f, p)
-        x += 4f + 10f
-        g.text(cv, footVer, x, y + 4.6f, 13f, Theme.alpha(Theme.WHITE, (190 * a).toInt()), Theme.fontMedium, Paint.Align.LEFT, shadow = false)
+        p.color = Theme.alpha(Theme.BLACK, (50 * a).toInt()); g.rect.set(x0, y - hh + 3f, x0 + w, y + hh + 3f); cv.drawRoundRect(g.rect, 16f, 16f, p)
+        p.color = Theme.alpha(Theme.pillBg, (235 * a).toInt()); g.rect.set(x0, y - hh, x0 + w, y + hh); cv.drawRoundRect(g.rect, 16f, 16f, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = 1.5f; p.color = Theme.alpha(Theme.GOLD, (140 * a).toInt()); cv.drawRoundRect(g.rect, 16f, 16f, p)
+        Logo.draw(cv, x0 + 14f + 15f, y, 30f, Theme.WHITE, 1f, (255 * a).toInt())
+        val tx = x0 + 14f + 30f + 12f
+        g.text(cv, footBrand, tx, y - 2f, 14f, Theme.alpha(Theme.WHITE, (240 * a).toInt()), Theme.fontMedium, Paint.Align.LEFT, shadow = false)
+        g.text(cv, footVer, tx, y + 14f, 12.5f, Theme.alpha(Theme.WHITE, (170 * a).toInt()), Theme.fontMedium, Paint.Align.LEFT, shadow = false)
     }
 
     /** Блик, пробегающий по кнопке: клип по её форме и наклонная светлая полоса. */
@@ -293,7 +291,7 @@ class Screens(private val g: Painter, private val progress: Progress, private va
         g.p.color = Theme.GREEN; cv.drawCircle(Layout.MENU_SHOP_X + 16f, ry - 16f, 7.5f, g.p)
         g.text(cv, "+", Layout.MENU_SHOP_X + 16f, ry - 11.5f, 14f, Theme.INK, shadow = false)
         val msgA = (3.5f - (ui.clock - ui.menuMsgAt)).coerceIn(0f, 1f)
-        if (msgA > 0f) g.textFit(cv, ui.menuMsg, 180f, 572f, 17f, Theme.alpha(Theme.accentText, (msgA * 255).toInt()), Theme.fontMedium, Paint.Align.CENTER, 330f)
+        if (msgA > 0f) g.textFit(cv, ui.menuMsg, 180f, 566f, 17f, Theme.alpha(Theme.accentText, (msgA * 255).toInt()), Theme.fontMedium, Paint.Align.CENTER, 330f)
         footer(cv, e)
     }
 
@@ -512,18 +510,6 @@ class Screens(private val g: Painter, private val progress: Progress, private va
             val shown = (reward * ((ui.endT - 0.8f) / 0.7f).coerceIn(0f, 1f)).toInt()
             g.coin(cv, 150f, c[1] + (if (hasPrize) 207f else 182f), 13f)
             g.text(cv, "+$shown", 170f, c[1] + (if (hasPrize) 215f else 190f), 24f, Theme.GOLD, align = Paint.Align.LEFT)
-        }
-        val coinOk = progress.canRevive()
-        if (!won && game.canRevive() && (coinOk || adReady)) {
-            if (coinOk && adReady) {         // ещё шанс и за монеты, и за видео: кнопка делится пополам
-                val l = Layout.END_REVIVE_L; val r = Layout.END_REVIVE_R
-                g.button(cv, l[0], l[1], l[2], l[3], tr("Ещё шанс · ${Progress.REVIVE_PRICE}", "Retry · ${Progress.REVIVE_PRICE}"), 0, ui.pr(BTN_REVIVE))
-                g.button(cv, r[0], r[1], r[2], r[3], tr("Шанс за видео", "Retry · video"), 1, ui.pr(BTN_AD_REVIVE))
-            } else {
-                val rv = Layout.END_REVIVE
-                if (coinOk) g.button(cv, rv[0], rv[1], rv[2], rv[3], tr("Ещё шанс · ${Progress.REVIVE_PRICE}", "Second chance · ${Progress.REVIVE_PRICE}"), 0, ui.pr(BTN_REVIVE))
-                else g.button(cv, rv[0], rv[1], rv[2], rv[3], tr("Ещё шанс за видео", "Second chance · video"), 0, ui.pr(BTN_AD_REVIVE))
-            }
         }
         if (won && adReady && !doubled && prize.isEmpty() && reward > 0 && ui.endT > 1.5f) {      // удвоить награду за видео
             val d = Layout.END_DOUBLE

@@ -46,7 +46,36 @@ class MechanicsTest {
         val g = Game(Level(1, cols, listOf(0, 1, 2, 3), 20)) { _, _ -> }
         run(g, 6f)
         assertEquals(State.LOST, g.state)
-        assertTrue("шанс не поможет", !g.canRevive())
+    }
+
+    /** Тупик при включённом `holdLoss` не проигрыш: партия живёт, поднят флаг `stuck`, очистка ленты возвращает игру в строй. */
+    @Test
+    fun jammedBeltKeepsTheGameAliveWhileHelpersCanStillHelp() {
+        val cols = listOf(listOf(TrayDef(0, 3), TrayDef(0, 3)))
+        val g = Game(Level(1, cols, listOf(1, 2, 3, 4), 3)) { _, _ -> }       // лента на 3 гнезда, а коробок цвета 0 нет
+        g.holdLoss = true
+        assertTrue(g.tapColumn(0))
+        run(g, 5f)
+        assertEquals("партия продолжается", State.PLAY, g.state)
+        assertTrue("лента забита и это тупик", g.stuck)
+        assertTrue(g.canClear && g.clearBelt())
+        run(g, 0.3f)
+        assertTrue("после очистки тупика нет", !g.stuck && g.slots.all { it < 0 })
+        assertTrue(g.tapColumn(0))
+        run(g, 5f)
+        assertTrue(g.stuck)
+        g.lose()
+        assertEquals(State.LOST, g.state)
+    }
+
+    /** Без `holdLoss` (тесты и подбор лент) тупик по-прежнему заканчивает партию сам. */
+    @Test
+    fun withoutHoldLossAJamEndsTheGame() {
+        val cols = listOf(listOf(TrayDef(0, 3), TrayDef(0, 3)))
+        val g = Game(Level(1, cols, listOf(1, 2, 3, 4), 3)) { _, _ -> }
+        g.tapColumn(0)
+        run(g, 5f)
+        assertEquals(State.LOST, g.state)
     }
 
     @Test

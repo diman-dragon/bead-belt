@@ -13,7 +13,6 @@ const val BTN_NEXT = 8
 const val BTN_MENU = 9
 const val BTN_RESUME = 10
 const val BTN_HINT = 11
-const val BTN_REVIVE = 12
 const val BTN_GIFT = 13
 const val BTN_HELP = 14
 const val BTN_SETTINGS = 15
@@ -23,7 +22,6 @@ const val BTN_SHOP = 19         // открыть магазин
 const val BTN_LANG = 20         // BTN_LANG + 0 авто, 1 русский, 2 английский
 const val BTN_RESTORE = 23      // «Восстановить покупки»
 const val BTN_AD_CLOSE = 24     // закрыть тестовую заглушку рекламы
-const val BTN_AD_REVIVE = 25    // ещё шанс за видео
 const val BTN_AD_DOUBLE = 26    // удвоить награду за видео
 const val BTN_RESET = 27        // «Сбросить прогресс» в настройках (с подтверждением вторым нажатием)
 const val BTN_THEME = 30        // BTN_THEME + 0 тёмная, 1 светлая
@@ -104,10 +102,6 @@ object Layout {
     val END_CARD = floatArrayOf(36f, 150f, 324f, 490f)
     val END_NEXT = floatArrayOf(60f, 374f, 300f, 428f)
     val END_MENU = floatArrayOf(60f, 440f, 300f, 478f)
-    val END_REVIVE = floatArrayOf(60f, 316f, 300f, 364f)
-    /** Если «ещё шанс» доступен и за монеты, и за видео, кнопка делится пополам. */
-    val END_REVIVE_L = floatArrayOf(60f, 316f, 176f, 364f)
-    val END_REVIVE_R = floatArrayOf(184f, 316f, 300f, 364f)
     val END_DOUBLE = floatArrayOf(236f, 322f, 320f, 358f)
     val AD_CLOSE = floatArrayOf(80f, 440f, 280f, 490f)
 

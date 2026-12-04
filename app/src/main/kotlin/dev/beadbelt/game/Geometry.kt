@@ -27,7 +27,7 @@ const val EV_PICK = 1
 const val EV_POP = 2
 const val EV_WIN = 3
 const val EV_LOSE = 4
-const val EV_AID = 5         // сработал помощник (отмена, очистка, перемешивание, «ещё шанс»)
+const val EV_AID = 5         // сработал помощник (отмена, очистка, перемешивание)
 const val EV_UNLOCK = 6
 const val EV_CLINK = 7      // удар шариков друг о друга / о стекло; arg — сила 0..7
 

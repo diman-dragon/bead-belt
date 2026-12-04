@@ -61,7 +61,7 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
     val n = level.belt
     val sp = Geo.L / n
     val slots = IntArray(n) { -1 }
-    /** Сколько раз игрок пользовался помощниками (кроме подсказки) и «ещё шансом» на этом уровне. */
+    /** Сколько раз игрок пользовался помощниками (кроме авторасклада) на этом уровне. */
     var assists = 0
     val born = FloatArray(n)
     /** Откуда шарик начал падать с горловины воронки на ленту (для отрисовки). */
@@ -91,6 +91,14 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
     private val physics = HopperPhysics(hopper)
     private val pt = FloatArray(2)
     private var stuckT = 0f
+    /**
+     * Тупик: лента забита (или ходов нет), и ничто не поедет к коробкам. Если `holdLoss` включён (так играет `GameView`),
+     * партия НЕ заканчивается сама, а остаётся в `PLAY` с поднятым `stuck`: игрок может воспользоваться помощниками
+     * (отмена, очистка ленты, перемешивание), а проигрыш объявляет `GameView` через `lose()`, когда помочь уже нечем.
+     * Без `holdLoss` (тесты, подбор лент) тупик заканчивает партию как раньше.
+     */
+    var holdLoss = false
+    var stuck = false; private set
     private var pickCombo = 0
     private var comboT = 0f
     private var spawnT = 0f
@@ -184,7 +192,7 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
         flyers.clear(); flyers.addAll(sn.flyers)
         leaving.clear(); leaving.addAll(sn.leaving)
         popups.clear()
-        state = State.PLAY; stuckT = 0f; shake = 0f; pickCombo = 0; comboT = 0f; spawnT = 0f
+        state = State.PLAY; stuckT = 0f; stuck = false; shake = 0f; pickCombo = 0; comboT = 0f; spawnT = 0f
     }
 
     /** Есть что отменять: был ход, и партия не выиграна. После отмены повторно отменить нельзя. */
@@ -261,24 +269,6 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
         }
         if (tot > 0) addTrays(cnt)
         return tot
-    }
-
-    /** Можно ли продолжить после поражения: на ленте есть шарики, которые вернутся в лотки. */
-    fun canRevive(): Boolean {
-        if (state != State.LOST) return false
-        // вернувшиеся шарики встают в конец колонок: если все головы в цепях, шанс ничего не изменит
-        if (!cols.any { it.isEmpty() || it[0].lock <= done }) return false
-        for (c in slots) if (c >= 0) return true
-        return false
-    }
-
-    /** «Ещё шанс» после поражения: все ничьи шарики с ленты возвращаются лотками, игра продолжается. */
-    fun revive(): Boolean {
-        if (state != State.LOST) return false
-        if (takeBack(COLOR_COUNT * 40, 2) == 0) return false
-        state = State.PLAY; stuckT = 0f; shake = 0f; assists++; lastMove = null
-        onEvent(EV_AID, 0)
-        return true
     }
 
     private fun burst(x: Float, y: Float, c: Int, count: Int) = fx.burst(x, y, c, count, rnd)
@@ -440,7 +430,14 @@ class Game(val level: Level, seed: Long = level.id.toLong(), private val onEvent
         // ходов нет, если колонки пусты или все головы в цепях, а собранных коробок для их снятия не хватает
         val noMoves = cols.all { it.isEmpty() || it[0].lock > done } && spawnQ.isEmpty() && hopper.isEmpty()
         if (!busy && (full || noMoves)) stuckT += dt else stuckT = 0f
-        if (stuckT > 0.9f) { state = State.LOST; shake = 0.6f; onEvent(EV_LOSE, 0) }
+        stuck = stuckT > 0.9f
+        if (stuck && !holdLoss) lose()
+    }
+
+    /** Проигрыш: партия заканчивается. */
+    fun lose() {
+        if (state != State.PLAY) return
+        state = State.LOST; stuck = false; shake = 0.6f; onEvent(EV_LOSE, 0)
     }
 
  

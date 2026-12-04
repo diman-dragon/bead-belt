@@ -55,12 +55,22 @@ class GameRenderer(private val g: Painter, private val a: Assets, private val pr
     private fun hud(cv: Canvas, game: Game, ui: Ui) {
         if (titleId != game.level.id || titleVer != Lang.version) { titleId = game.level.id; titleVer = Lang.version; title = tr("Уровень $titleId", "Level $titleId") }
         g.text(cv, title, 180f, 30f, 21f)
-        // монеты под названием уровня; нажатие открывает магазин
-        val cs = coinText.of(progress.coins)
-        val tw = g.textWidth(cs, 17f)
-        val x0 = 180f - (22f + tw) / 2f
-        g.coin(cv, x0 + 8f, Layout.PLAY_COIN_Y - 5f, 9f)
-        g.text(cv, cs, x0 + 22f, Layout.PLAY_COIN_Y, 17f, Theme.GOLD, align = Paint.Align.LEFT)
+        if (game.stuck && game.state == State.PLAY) {
+            // лента забита, но игра продолжается: красная плашка вместо монет напоминает про помощников
+            val pulse = 0.5f + 0.5f * sin(ui.clock * 6f)
+            val p = g.p
+            p.style = Paint.Style.FILL; p.shader = null
+            p.color = Theme.alpha(Theme.BLACK, 70); g.rect.set(46f, 46f + 3f, 314f, 72f + 3f); cv.drawRoundRect(g.rect, 13f, 13f, p)
+            p.color = Theme.alpha(Theme.RED, (200 + 55 * pulse).toInt()); g.rect.set(46f, 46f, 314f, 72f); cv.drawRoundRect(g.rect, 13f, 13f, p)
+            g.textFit(cv, tr("Лента забита: нужен помощник", "Belt full: use a helper"), 180f, 64.5f, 15f, Theme.WHITE, Theme.fontBlack, Paint.Align.CENTER, 250f)
+        } else {
+            // монеты под названием уровня; нажатие открывает магазин
+            val cs = coinText.of(progress.coins)
+            val tw = g.textWidth(cs, 17f)
+            val x0 = 180f - (22f + tw) / 2f
+            g.coin(cv, x0 + 8f, Layout.PLAY_COIN_Y - 5f, 9f)
+            g.text(cv, cs, x0 + 22f, Layout.PLAY_COIN_Y, 17f, Theme.GOLD, align = Paint.Align.LEFT)
+        }
         g.roundButton(cv, Layout.PLAY_BACK_X, Layout.PLAY_Y, Layout.PLAY_R, ui.pr(BTN_BACK)); g.back(cv, Layout.PLAY_BACK_X, Layout.PLAY_Y)
         g.roundButton(cv, Layout.PLAY_SOUND_X, Layout.PLAY_Y, Layout.PLAY_R, ui.pr(BTN_SOUND)); g.speaker(cv, Layout.PLAY_SOUND_X, Layout.PLAY_Y, progress.sound)
         g.roundButton(cv, Layout.HUD_R_X, Layout.PLAY_Y, Layout.PLAY_R, ui.pr(BTN_RESTART)); g.restart(cv, Layout.HUD_R_X, Layout.PLAY_Y)

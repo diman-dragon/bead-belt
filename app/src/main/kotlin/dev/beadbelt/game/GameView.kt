@@ -15,7 +15,7 @@ import kotlin.math.min
 
 private const val BTN_BLOCK = -1     // нажатие поглощено (диалог, пауза), но действия нет
 private const val SPLASH_LEN = 3.1f     // сколько секунд длится заставка
-private const val VERSION_FALLBACK = "0.12.2"
+private const val VERSION_FALLBACK = "0.12.3"
 
 /**
  * Вид игры: цикл кадров, ввод и переходы между экранами.
@@ -142,8 +142,23 @@ class GameView(context: Context) : View(context) {
         val g = game
         if (screen == Screen.PLAY && g != null && !paused && !infoOpen && sa?.pending == null) {
             g.update(dt)
-            if (g.state != State.PLAY) ui.endT += dt else tutorialTick(g, dt)
+            if (g.state != State.PLAY) ui.endT += dt else { tutorialTick(g, dt); stuckTick(g) }
         }
+    }
+
+    /**
+     * Тупик (лента забита или ходов нет): партия не заканчивается, пока у игрока есть чем себе помочь, то есть открыт
+     * и применим хотя бы один из помощников (отмена, очистка ленты, перемешивание). Кольцо на кнопке подсказывает, каким. Помочь
+     * нечем — проигрыш. Монет на помощника может не хватать: нажатие откроет магазин.
+     */
+    private fun stuckTick(g: Game) {
+        if (!g.stuck) return
+        val undo = g.canUndo && boosterOn(AID_UNDO)
+        val clear = g.canClear && boosterOn(AID_CLEAR)
+        val shuffle = g.canShuffle && boosterOn(AID_SHUFFLE)
+        if (!undo && !clear && !shuffle) { g.lose(); return }
+        ui.nudgeAid = if (clear) AID_CLEAR else if (undo) AID_UNDO else AID_SHUFFLE
+        ui.nudgeT = 0.25f
     }
 
     /** Ведение игрока: указатель на лоток гаснет сам; на первых уровнях и на учебных уровнях подсказывает пальцем. Текстовых подсказок в игре нет. */
@@ -307,7 +322,7 @@ class GameView(context: Context) : View(context) {
                 reward = progress.win(current, usage)
                 lesson?.let { progress.completeLesson(it.id); prizeText = LessonText.prize(it) }
             }
-        }
+        }.also { it.holdLoss = true }            // тупик не проигрыш, пока есть чем помочь (см. stuckTick)
         LevelCache.prefetch(current + 1)
         go(Screen.PLAY)
         lesson?.let { openLesson(it) }       // go() сбрасывает окна, поэтому открываем после перехода
@@ -374,13 +389,8 @@ class GameView(context: Context) : View(context) {
                 if (paused) return if (Layout.inRect(Layout.PAUSE_BTN, x, y)) BTN_RESUME else BTN_BLOCK
                 if (g.state != State.PLAY && ui.endT > 0.4f) {
                     if (ui.endT < 0.9f) return BTN_BLOCK
-                    val coinOk = progress.canRevive(); val adOk = ads.rewardedReady
-                    val canRev = g.state == State.LOST && g.canRevive()
+                    val adOk = ads.rewardedReady
                     return when {
-                        canRev && coinOk && adOk && Layout.inRect(Layout.END_REVIVE_L, x, y) -> BTN_REVIVE
-                        canRev && coinOk && adOk && Layout.inRect(Layout.END_REVIVE_R, x, y) -> BTN_AD_REVIVE
-                        canRev && coinOk && !adOk && Layout.inRect(Layout.END_REVIVE, x, y) -> BTN_REVIVE
-                        canRev && !coinOk && adOk && Layout.inRect(Layout.END_REVIVE, x, y) -> BTN_AD_REVIVE
                         g.state == State.WON && adOk && !doubled && prizeText.isEmpty() && reward > 0 && ui.endT > 1.5f && Layout.inRect(Layout.END_DOUBLE, x, y) -> BTN_AD_DOUBLE
                         Layout.inRect(Layout.END_NEXT, x, y) -> BTN_NEXT
                         Layout.inRect(Layout.END_MENU, x, y) -> BTN_MENU
@@ -464,10 +474,6 @@ class GameView(context: Context) : View(context) {
             BTN_CLEAR -> if (g != null) useAid(AID_CLEAR, g)
             BTN_SHUFFLE -> if (g != null) useAid(AID_SHUFFLE, g)
             BTN_HINT -> if (g != null) useAuto(g)
-            BTN_REVIVE -> if (g != null && g.state == State.LOST && progress.canRevive() && g.revive()) {
-                progress.spendRevive(); ui.endT = 0f; idle = 0f
-            }
-            BTN_AD_REVIVE -> if (g != null && g.canRevive()) watchRewarded { if (g.revive()) { ui.endT = 0f; idle = 0f } }
             BTN_AD_DOUBLE -> if (g != null && g.state == State.WON && !doubled) watchRewarded { progress.addCoins(reward); reward *= 2; doubled = true }
             BTN_SHOP -> openShop()
             BTN_RESTORE -> restorePurchases()

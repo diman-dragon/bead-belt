@@ -10,7 +10,6 @@ class Progress(context: Context) {
         const val UNDO_PRICE = 20
         const val SHUFFLE_PRICE = 35
         const val CLEAR_PRICE = 40
-        const val REVIVE_PRICE = 50
 
         /** Цена помощника в монетах, когда запас закончился. */
         fun price(aid: Int) = when (aid) { AID_UNDO -> UNDO_PRICE; AID_SHUFFLE -> SHUFFLE_PRICE; AID_CLEAR -> CLEAR_PRICE; else -> HINT_PRICE }
@@ -94,8 +93,6 @@ class Progress(context: Context) {
 
     fun addCoins(n: Int) { coins += n; save() }
 
-    fun canRevive() = coins >= REVIVE_PRICE
-    fun spendRevive() { coins -= REVIVE_PRICE; save() }
 
     // ---------- уроки ----------
 
